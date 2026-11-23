@@ -1,6 +1,7 @@
 # 依赖与构建产物
 node_modules
 dist
+releases/
 *.log
 .vercel
 
@@ -12,6 +13,9 @@ dist
 .vscode
 .idea
 .DS_Store
+
+# 本地 git worktree（不入库）
+.claude/worktrees/
 
 # 无用归档
 achieve/dist.zip

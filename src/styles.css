@@ -141,3 +141,8 @@ button { font-family: inherit; cursor: pointer; }
   .entry { flex: 1 1 100%; }
   .ov-item { flex: 1 1 calc(50% - 5px); }
 }
+
+/* ICP 备案号悬挂位（ICP_NUMBER 为空时不渲染，不影响现有布局） */
+.icp-footer { margin-top: 36px; text-align: center; font-size: 12px; }
+.icp-footer a { color: var(--text-3); text-decoration: none; }
+.icp-footer a:hover { color: var(--text-2); }

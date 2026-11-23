@@ -1,5 +1,6 @@
 // 组装构建：导航页 → dist 根，achieve → dist/achieve，单文件 HTML → 各自子路径
 import { execSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +27,28 @@ fs.cpSync(path.join(root, 'focusdesk', 'index.html'), path.join(dist, 'focusdesk
 
 fs.mkdirSync(path.join(dist, 'summarydesk'), { recursive: true });
 fs.cpSync(path.join(root, 'summarydesk', 'index.html'), path.join(dist, 'summarydesk', 'index.html'));
+
+// 3.5 本地化 supabase-js UMD：两个单文件 HTML 的 /vendor 标签依赖此文件。
+// 版本必须与 EXPECTED 完全一致，升级时四处同步改：本常量、根 package.json、
+// 两个 HTML 的 <script src="/vendor/...">，断言失败直接中断构建。
+const EXPECTED_SB_UMD_VERSION = '2.116.0';
+const sbPackagePath = path.join(root, 'node_modules', '@supabase', 'supabase-js');
+const sbPackage = JSON.parse(fs.readFileSync(path.join(sbPackagePath, 'package.json'), 'utf8'));
+if (sbPackage.version !== EXPECTED_SB_UMD_VERSION) {
+  console.error(`[assemble] ❌ supabase-js 实际版本 ${sbPackage.version} 与期望 ${EXPECTED_SB_UMD_VERSION} 不一致，请同步更新 package.json、两个 HTML 的 /vendor 标签与本断言`);
+  process.exit(1);
+}
+const umdSource = path.join(sbPackagePath, 'dist', 'umd', 'supabase.js');
+if (!fs.existsSync(umdSource)) {
+  console.error(`[assemble] ❌ 未找到 UMD 产物：${umdSource}，请先 npm ci`);
+  process.exit(1);
+}
+const vendorDir = path.join(dist, 'vendor');
+fs.mkdirSync(vendorDir, { recursive: true });
+const umdFileName = `supabase-${EXPECTED_SB_UMD_VERSION}.umd.js`;
+fs.cpSync(umdSource, path.join(vendorDir, umdFileName));
+const umdHash = crypto.createHash('sha256').update(fs.readFileSync(umdSource)).digest('hex');
+console.log(`[assemble] vendor/${umdFileName} 已就位，sha256=${umdHash.slice(0, 16)}…（${(fs.statSync(umdSource).size / 1024).toFixed(1)} KB）`);
 
 // 4. 注入 Supabase 环境变量（Vercel 构建时读环境变量；本地读取 gswdb/.env）
 injectEnv(path.join(dist, 'focusdesk', 'index.html'));

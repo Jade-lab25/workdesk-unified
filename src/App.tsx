@@ -14,6 +14,10 @@ const APP_ENTRIES = [
   { name: '总结系统', desc: '灵感 · 工作日志 · 周报生成', href: '/summarydesk/', icon: FileText, color: '#B4631F' },
 ] as const;
 
+// ICP 备案号：备案通过后填入（形如「沪ICP备XXXXXXXX号」），为空时 footer 不渲染。
+// 填号后三个子应用入口也要各挂一行（阶段 2 动作）。
+const ICP_NUMBER = '';
+
 type LocalMode = 'cloud' | 'local';
 
 export default function App() {
@@ -116,6 +120,12 @@ export default function App() {
             </section>
           )}
         </>
+      )}
+
+      {ICP_NUMBER && (
+        <footer className="icp-footer">
+          <a href="https://beian.miit.gov.cn" target="_blank" rel="noreferrer">{ICP_NUMBER}</a>
+        </footer>
       )}
     </div>
   );

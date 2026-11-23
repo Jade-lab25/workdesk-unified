@@ -8,10 +8,11 @@
     "build": "tsc --noEmit -p tsconfig.json && vite build",
     "build:portal": "tsc --noEmit -p tsconfig.json && vite build",
     "assemble": "node scripts/assemble.js",
+    "pack": "node scripts/pack.js",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.107.0",
+    "@supabase/supabase-js": "2.116.0",
     "lucide-react": "^1.17.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
