@@ -280,6 +280,27 @@ a{color:var(--primary);text-decoration:none}
 .habit-item .habit-done-tag{font-size:12px;color:var(--success);font-weight:600;white-space:nowrap}
 .habit-item .habit-edit,.habit-item .habit-del{padding:5px 8px;font-size:11px}
 .habit-item .habit-del:hover{background:var(--danger-bg);color:var(--danger)}
+/* v36 挑战 */
+.habit-item.habit-challenge{border-left:4px solid #f59e0b}
+.ch-tag{display:inline-block;font-size:10px;font-weight:700;color:#fff;background:linear-gradient(135deg,#f59e0b,#f97316);border-radius:4px;padding:1px 6px;margin-right:4px;vertical-align:middle}
+.ch-bars{margin-top:6px;display:flex;flex-direction:column;gap:4px}
+.ch-bar-row{display:flex;flex-direction:column;gap:2px}
+.ch-bar-label{font-size:11px;color:var(--text-2)}
+.ch-bar{height:6px;background:var(--border-2);border-radius:999px;overflow:hidden}
+.ch-bar-fill{height:100%;background:linear-gradient(90deg,var(--primary),#7c3aed);border-radius:999px;transition:width .3s}
+.result-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.result-success{background:#d1fae5;color:#059669}
+.result-partial{background:#fef3c7;color:#b45309}
+.result-failed{background:#fee2e2;color:#dc2626}
+.closed-list{display:flex;flex-direction:column;gap:10px}
+.closed-card{background:var(--card);border:1px solid var(--border-2);border-radius:var(--radius);padding:14px 16px}
+.closed-card .cc-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.closed-card .cc-title{font-weight:700;font-size:14px;flex:1;min-width:0}
+.closed-card .cc-meta{font-size:12px;color:var(--text-2);display:flex;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.closed-timeline{margin-top:8px;border-top:1px dashed var(--border-2);padding-top:8px;display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto}
+.closed-timeline .tl-item{font-size:12px;color:var(--text-2)}
+.closed-timeline .tl-item b{color:var(--text)}
+.closed-timeline .tl-note{color:var(--text-2);white-space:pre-wrap;word-break:break-word;margin-top:2px}
 .habit-stats{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;margin-top:14px;font-size:13px;color:var(--text-2)}
 .habit-stats b{color:var(--primary)}
 .habit-day-pick{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
@@ -542,12 +563,16 @@ a{color:var(--primary);text-decoration:none}
     </button>
     <button data-page-node-id="OJtsdZcG4nXFUH5brCrYta" class="nav-item" data-view="archive">
       <svg data-page-node-id="TcASohjFrzKVzKqGCufi6N" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect data-page-node-id="31c60HRIVTWImjqiEMYXt1" height="5" width="20" x="2" y="3"/><path data-page-node-id="BaiiAufwTpGkBy9XDsSKdD" d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path data-page-node-id="zD4vOHInj9xlVSSssYHaGw" d="M10 12h4"/></svg>
-      <span data-page-node-id="OVWQnoAt7rnfFXsLwMAJWR"><!--pnid:RI1GQYmcYKMk4pEWGkqouv-->归档区</span><span data-page-node-id="ROoDCS9ubzqFmGqzCN0Awz" class="badge" id="badge-archive" style="display:none"><!--pnid:kSKPdOB6iN8U2hlO1b4UiG-->0</span>
+      <span data-page-node-id="OVWQnoAt7rnfFXsLwMAJWR"><!--pnid:RI1GQYmcYKMk4pEWGkqouv-->归档区</span><span data-page-node-id="ROoDCS9ubzqFmGqzCN0Awz" class="badge" id="badge-archive" style="display:none"><!--pnid:kSKPdOB6iN8U2hlO1b4UiQ-->0</span>
+    </button>
+    <button class="nav-item" data-view="challenges">
+      <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M5 4H3v2a3 3 0 0 0 3 3"/><path d="M19 4h2v2a3 3 0 0 1-3 3"/></svg>
+      <span>已结束挑战</span><span class="badge" id="badge-challenges" style="display:none">0</span>
     </button>
   </nav>
   <div data-page-node-id="2QAn4PC3r5Z0xPNMxHNPlu" class="sidebar-foot">
     <div data-page-node-id="UzntEMa3OvWXemRvGcuDCI" class="sync"><span data-page-node-id="xYKB5q1fvN8xlcI2ywpWo3" class="dot" id="syncDot"></span><span data-page-node-id="k2pRoEC7dOdxsEmPmFFhMb" id="syncText"><!--pnid:2sFedD5zwEerHeNNxb3KHj-->已同步</span></div>
-    <div data-page-node-id="KfHfNBsyB9PP824MMftXTB"><!--pnid:yRn7DHwbav5Qdgg5rBeXJN-->数据云端同步 · 离线自动缓存 · <strong data-page-node-id="gZn7ug6Cn8IbuQOzJqEq8r" style="color:var(--primary)"><!--pnid:uroGULbiaIK5cQPnWR1zEg-->v35</strong></div>
+    <div data-page-node-id="KfHfNBsyB9PP824MMftXTB"><!--pnid:yRn7DHwbav5Qdgg5rBeXJN-->数据云端同步 · 离线自动缓存 · <strong data-page-node-id="gZn7ug6Cn8IbuQOzJqEq8r" style="color:var(--primary)"><!--pnid:uroGULbiaIK5cQPnWR1zEg-->v36</strong></div>
   </div>
 </aside>
 <div data-page-node-id="34eDu4v4ynBInUhzmZxING" class="sidebar-mask" id="sidebarMask"></div>
@@ -608,6 +633,10 @@ a{color:var(--primary);text-decoration:none}
     <button data-page-node-id="KGOPsaZ9cpv5P4SIoEZlP1" class="mt-item" data-view="archive">
       <svg data-page-node-id="q7g5PuBTMfR4IUHhODP7By" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><rect data-page-node-id="NvAmqcudZ0IzVNHRO33y8s" height="5" width="20" x="2" y="3"/><path data-page-node-id="XJfIJy8A3slzzGu0zCrHYu" d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path data-page-node-id="ca50azb25LiCTNIZzSif0n" d="M10 12h4"/></svg>
       <span data-page-node-id="fIAvClezQaUl9BMOyTtROl"><!--pnid:NoQ0VPotts5f2msDQJ10vF-->归档</span><span data-page-node-id="ZEns8YupmMo2DGUFB9kPsM" class="mb" id="mb-archive" style="display:none"><!--pnid:PPt8DLai7YUOvyZJxBa5k9-->0</span>
+    </button>
+    <button class="mt-item" data-view="challenges">
+      <svg fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24"><path d="M8 21h8"/><path d="M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M5 4H3v2a3 3 0 0 0 3 3"/><path d="M19 4h2v2a3 3 0 0 1-3 3"/></svg>
+      <span>已结束</span><span class="mb" id="mb-challenges" style="display:none">0</span>
     </button>
   </nav>
 
@@ -698,6 +727,24 @@ a{color:var(--primary);text-decoration:none}
       <span data-page-node-id="DfmZYFdKX9cO1G9Vl0UmoG" style="flex:1"></span>
       <button data-page-node-id="j5tgbAGAKHTrVpWhzdFP5O" class="btn btn-ghost btn-sm" id="habitEditorCancel"><!--pnid:zaIHVv6k8MZd8hEzTX4SKT-->取消</button>
       <button data-page-node-id="onqPUGfiWuOG2nGBGkMGkG" class="btn btn-primary btn-sm" id="habitEditorSave"><!--pnid:Zp3S0zDTFMhzADY8vIFeRP-->保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- v36：打卡录入弹窗（数量 + 感悟） -->
+<div class="modal-mask" id="checkinMask">
+  <div aria-modal="true" class="modal modal-sm" role="dialog">
+    <div class="modal-head">
+      <h3 id="checkinTitle">打卡</h3>
+      <button aria-label="关闭" class="x" id="checkinClose">
+        <svg fill="none" height="18" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="18"><line x1="18" x2="6" y1="6" y2="18"/><line x1="6" x2="18" y1="6" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body" id="checkinBody"></div>
+    <div class="modal-foot">
+      <span style="flex:1"></span>
+      <button class="btn btn-ghost btn-sm" id="checkinCancel">取消</button>
+      <button class="btn btn-primary btn-sm" id="checkinConfirm">确认打卡</button>
     </div>
   </div>
 </div>
@@ -1072,26 +1119,63 @@ function parseHabitLogs(note){
   if(fence){
     try {
       var arr = JSON.parse(fence[1]);
-      if(Array.isArray(arr)) return arr;
+      if(Array.isArray(arr)) return arr.map(normHabitLog).filter(Boolean);
     } catch(e){}
   }
   return [];
 }
 function normHabit(h){
   if(h==null) return null;
-  if(typeof h==='string') return { id: uid(), title: h, mode:'weekday', weekdays:[], countPerWeek:0,
-    createdAt: todayISO(), createdAtFull: '', updatedAt: nowISO(), note:'' };
+  if(typeof h==='string') return { id: uid(), title: h, kind:'habit', mode:'weekday', weekdays:[], countPerWeek:0,
+    createdAt: todayISO(), createdAtFull: '', updatedAt: nowISO(), note:'',
+    status:'active', closedAt:null, result:null,
+    startDate:'', endDate:'', cadence:'daily', perWeek:null,
+    dayTarget:null, amountTarget:null, amountUnit:'', noteRequired:false };
   var createdDate = h.createdAt || (h.createdAtFull ? h.createdAtFull.slice(0,10) : '') || todayISO();
+  // v36：kind 区分长期打卡(habit)与短期挑战(challenge)；旧数据无此字段一律视为长期打卡
+  var kind = h.kind==='challenge' ? 'challenge' : 'habit';
+  var mode = (h.mode==='count' || h.mode==='challenge') ? h.mode : 'weekday';
+  if(kind==='challenge' && mode!=='challenge') mode='challenge';
   return {
     id: h.id || uid(),
     title: h.title || '',
     note: (typeof h.note==='string') ? h.note : '',
-    mode: (h.mode==='count') ? 'count' : 'weekday',
+    kind: kind,
+    mode: mode,
     weekdays: Array.isArray(h.weekdays) ? h.weekdays.map(Number).filter(function(x){return x>=0&&x<=6;}) : [],
     countPerWeek: parseInt(h.countPerWeek,10) || 0,
     createdAt: createdDate,
     createdAtFull: h.createdAtFull || '',
-    updatedAt: h.updatedAt || nowISO()
+    updatedAt: h.updatedAt || nowISO(),
+    // —— v36 生命周期 ——
+    status: (h.status==='closed') ? 'closed' : 'active',
+    closedAt: h.closedAt || null,
+    result: (h.result==='success'||h.result==='partial'||h.result==='failed') ? h.result : null,
+    // —— v36 挑战目标（长期打卡留空）——
+    startDate: h.startDate || '',
+    endDate: h.endDate || '',
+    cadence: (h.cadence==='weekly') ? 'weekly' : 'daily',
+    perWeek: (parseInt(h.perWeek,10)>0) ? parseInt(h.perWeek,10) : null,
+    dayTarget: (parseInt(h.dayTarget,10)>0) ? parseInt(h.dayTarget,10) : null,
+    amountTarget: (parseFloat(h.amountTarget)>0) ? parseFloat(h.amountTarget) : null,
+    amountUnit: (typeof h.amountUnit==='string') ? h.amountUnit : '',
+    noteRequired: !!h.noteRequired
+  };
+}
+// v36：打卡日志规范；旧日志只有 habitId/date，amount/note 补空，零迁移
+function normHabitLog(l){
+  if(!l || typeof l!=='object') return null;
+  if(!l.habitId || !l.date) return null;
+  var ts = l.createdAt || l.completedAt || nowISO();
+  return {
+    id: l.id || uid(),
+    habitId: l.habitId,
+    date: l.date,
+    createdAt: l.createdAt || ts,
+    updatedAt: l.updatedAt || ts,
+    completedAt: l.completedAt || ts,
+    amount: (parseFloat(l.amount)>0) ? parseFloat(l.amount) : null,
+    note: (typeof l.note==='string') ? l.note : ''
   };
 }
 // 隐藏标记：title 以 __ 开头的系统记录，不出现在任何业务视图/统计
@@ -1108,8 +1192,14 @@ function getHabitSystemRec(){
 }
 function loadHabits(){
   var rec = getHabitSystemRec();
-  State.habits = rec.habits || [];
-  State.habitLogs = rec.habitLogs || [];
+  // v36：优先用已解析字段；缺失时（云端/备份恢复后仅含 note 围栏）回退从 note 解析，避免数据“看不见”
+  var habits = (rec.habits && rec.habits.length) ? rec.habits : parseHabits(rec.note);
+  var logs = (rec.habitLogs && rec.habitLogs.length) ? rec.habitLogs : parseHabitLogs(rec.note);
+  State.habits = (habits||[]).map(normHabit).filter(Boolean);
+  State.habitLogs = (logs||[]).map(normHabitLog).filter(Boolean);
+  // 回写解析结果，保证后续 saveHabitsToRecord 拿到的是完整对象
+  rec.habits = State.habits;
+  rec.habitLogs = State.habitLogs;
 }
 function saveHabitsToRecord(){
   var rec = getHabitSystemRec();
@@ -1136,7 +1226,11 @@ function countHabitDoneThisWeek(habitId, dateISO){
 }
 function isHabitDueOn(habit, dateISO){
   if(!habit) return false;
+  if(habit.status==='closed') return false;
   if(isHabitCompletedOn(habit.id, dateISO)) return false;
+  if(habit.kind==='challenge'){
+    return isChallengeDueOn(habit, dateISO);
+  }
   if(habit.mode==='count'){
     // 每天显示直到本周达标
     return countHabitDoneThisWeek(habit.id, dateISO) < (habit.countPerWeek||0);
@@ -1153,6 +1247,146 @@ function getHabitStats(habitId){
   logs.forEach(function(l){ if(l.completedAt && l.completedAt > lastCheckIn) lastCheckIn = l.completedAt; });
   return { cumulative: cumulative, lastCheckIn: lastCheckIn };
 }
+/* ============ v36：短期挑战（challenge）统计与生命周期 ============ */
+function getHabitLogs(habitId){
+  return State.habitLogs.filter(function(l){ return l.habitId===habitId; })
+    .sort(function(a,b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+}
+// 连续打卡天数（按日期去重后，从最近一次往前数连续段）
+function getHabitStreak(habitId){
+  var dates = {};
+  getHabitLogs(habitId).forEach(function(l){ dates[l.date]=true; });
+  var streak = 0;
+  var cursor = new Date(todayISO()+'T00:00:00');
+  // 今天没打卡则从昨天起算，不把今天误判为断卡
+  if(!dates[toISODate(cursor)]) cursor.setDate(cursor.getDate()-1);
+  while(dates[toISODate(cursor)]){
+    streak++;
+    cursor.setDate(cursor.getDate()-1);
+  }
+  return streak;
+}
+// 历史最长连续天数（回看用）
+function getHabitBestStreak(habitId){
+  var list = getHabitLogs(habitId).map(function(l){return l.date;});
+  if(!list.length) return 0;
+  var uniq = Array.from(new Set(list)).sort();
+  var best=1, cur=1;
+  for(var i=1;i<uniq.length;i++){
+    if(daysBetween(uniq[i-1], uniq[i])===1){ cur++; best=Math.max(best,cur); }
+    else cur=1;
+  }
+  return best;
+}
+// 数量累计（页/分钟/次）
+function getHabitAmountTotal(habitId){
+  return getHabitLogs(habitId).reduce(function(sum,l){ return sum + (parseFloat(l.amount)||0); }, 0);
+}
+// 挑战进度汇总：天数（累计口径）+ 数量，各自当前/目标/百分比
+function getChallengeProgress(h){
+  var logs = getHabitLogs(h.id);
+  var dayCount = Array.from(new Set(logs.map(function(l){return l.date;}))).length;
+  var amountTotal = getHabitAmountTotal(h.id);
+  var dayPct = h.dayTarget ? Math.min(100, Math.round(dayCount/h.dayTarget*100)) : 0;
+  var amountPct = h.amountTarget ? Math.min(100, Math.round(amountTotal/h.amountTarget*100)) : 0;
+  var daysLeft = h.endDate ? daysBetween(todayISO(), h.endDate) : null;
+  return { dayCount:dayCount, amountTotal:amountTotal, dayPct:dayPct, amountPct:amountPct, daysLeft:daysLeft };
+}
+// 双目标判定：两个都达标 success；只达一个 partial；都没达 failed。无目标项按“不参与”处理
+function judgeChallenge(h){
+  var p = getChallengeProgress(h);
+  var dayMet = h.dayTarget ? (p.dayCount >= h.dayTarget) : null;
+  var amountMet = h.amountTarget ? (p.amountTotal >= h.amountTarget) : null;
+  var mets = [dayMet, amountMet].filter(function(x){return x!==null;});
+  if(!mets.length) return null;
+  if(mets.every(Boolean)) return 'success';
+  if(mets.some(Boolean)) return 'partial';
+  return 'failed';
+}
+// 挑战在某天是否到期需要打卡（daily：周期内每天；weekly：周期内本周未达 perWeek）
+function isChallengeDueOn(h, dateISO){
+  if(!h.startDate || !h.endDate) return true;
+  if(dateISO < h.startDate || dateISO > h.endDate) return false;
+  if(h.cadence==='weekly'){
+    var t = new Date(dateISO+'T00:00:00');
+    var wd = (t.getDay()+6)%7;
+    var mon = new Date(t); mon.setDate(t.getDate()-wd);
+    var monISO = toISODate(mon);
+    var nextMon = new Date(mon); nextMon.setDate(mon.getDate()+7);
+    var nextMonISO = toISODate(nextMon);
+    var done = State.habitLogs.filter(function(l){
+      return l.habitId===h.id && l.date>=monISO && l.date<nextMonISO;
+    }).length;
+    return done < (h.perWeek||1);
+  }
+  return true;
+}
+// 到期对账（幂等，多端一致）：渲染前调用，结束已过期仍 active 的挑战并写结算结果
+function reconcileChallenges(){
+  var today = todayISO();
+  var changed = false;
+  State.habits.forEach(function(h){
+    if(h.kind!=='challenge') return;
+    // v36 修复#3：closed 挑战的 result 不冻结——每次对账按当前日志实时重判，
+    // 这样离线期误判、他端迟到日志合并后，徽章始终与进度条/时间线一致（closedAt 仍固化归档态）
+    if(h.status==='closed'){
+      var fresh = judgeChallenge(h) || 'failed';
+      if(h.result !== fresh){ h.result = fresh; h.updatedAt=nowISO(); changed=true; }
+      return;
+    }
+    if(h.endDate && h.endDate < today){
+      h.status='closed';
+      h.closedAt=today;
+      h.result=judgeChallenge(h) || 'failed';
+      h.updatedAt=nowISO();
+      changed=true;
+    }
+  });
+  if(changed) saveHabitsToRecord();
+  return changed;
+}
+// 手动结束（长期打卡/挑战通用）：只改状态，绝不删日志
+function closeHabit(id){
+  var h = State.habits.find(function(x){return x.id===id;});
+  if(!h) return;
+  var label = h.kind==='challenge' ? '挑战' : '打卡';
+  if(!confirm('结束「'+h.title+'」？'+label+'将从今日列表移到「已结束挑战」，全部打卡记录保留可回看。')) return;
+  h.status='closed';
+  h.closedAt=todayISO();
+  if(h.kind==='challenge') h.result = h.result || judgeChallenge(h) || 'failed';
+  h.updatedAt=nowISO();
+  saveHabitsToRecord();
+  renderAll();
+  toast('已结束，记录已保留');
+}
+// 一键续期：新开一轮（新 id、新周期），旧挑战完整归档
+function renewChallenge(id){
+  var old = State.habits.find(function(x){return x.id===id;});
+  if(!old || old.kind!=='challenge') return;
+  if(!confirm('基于「'+old.title+'」新开一轮挑战？上一轮记录会完整保留在「已结束挑战」。')) return;
+  var span = (old.startDate && old.endDate) ? Math.max(1, daysBetween(old.startDate, old.endDate)+1) : 14;
+  var start = todayISO();
+  var endD = new Date(start+'T00:00:00'); endD.setDate(endD.getDate()+span-1);
+  var fresh = normHabit(Object.assign({}, old, {
+    id: uid(),
+    status:'active', closedAt:null, result:null,
+    startDate:start, endDate:toISODate(endD),
+    createdAt:start, createdAtFull:'', updatedAt:nowISO()
+  }));
+  State.habits.push(fresh);
+  saveHabitsToRecord();
+  renderAll();
+  toast('已新开一轮挑战');
+}
+// 重新开启一个被手动结束的长期打卡（复用定义，不动旧日志——日志按 habitId 绑定，这里保持同 id 延续）
+function reopenHabit(id){
+  var h = State.habits.find(function(x){return x.id===id;});
+  if(!h) return;
+  h.status='active'; h.closedAt=null; h.result=null; h.updatedAt=nowISO();
+  saveHabitsToRecord();
+  renderAll();
+  toast('已重新开启');
+}
 // 今天待打卡的习惯（今天页面顶部区块用）
 function getHabitDueToday(){
   var today = todayISO();
@@ -1165,16 +1399,31 @@ function computeHabitStats(){
   var cumulative = State.habitLogs.length;
   var lastCheckIn = '';
   State.habitLogs.forEach(function(l){ if(l.completedAt && l.completedAt > lastCheckIn) lastCheckIn = l.completedAt; });
-  var monthlyActual = State.habitLogs.filter(function(l){ return (l.date||'').indexOf(month)===0; }).length;
+  // v36 修复：分子分母同口径，都排除已结束项目，避免月中结束后完成率虚高/超 100%
+  var closedIds = {};
+  State.habits.forEach(function(h){ if(h.status==='closed') closedIds[h.id]=1; });
+  var monthlyActual = State.habitLogs.filter(function(l){
+    return (l.date||'').indexOf(month)===0 && !closedIds[l.habitId];
+  }).length;
   var monthlyExpected = 0;
   var dim = new Date(y, mo, 0).getDate();
   State.habits.forEach(function(h){
+    if(h.status==='closed') return;  // v36：已结束/归档不再计入当月应打卡
+    if(h.kind==='challenge'){
+      // 挑战按周期内节奏估算当月期望天数
+      if(!h.startDate || !h.endDate) return;
+      for(var d=1; d<=dim; d++){
+        var isoC = y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+        if(isChallengeDueOn(h, isoC) && !isHabitCompletedOn(h.id, isoC)) monthlyExpected++;
+      }
+      return;
+    }
     if(h.mode==='count'){
       monthlyExpected += Math.round((dim/7) * (h.countPerWeek||0));
     } else {
-      for(var d=1; d<=dim; d++){
-        var iso = y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-        if(h.weekdays.indexOf(getHabitWeekday(iso))>=0) monthlyExpected++;
+      for(var d2=1; d2<=dim; d2++){
+        var iso2 = y+'-'+String(mo).padStart(2,'0')+'-'+String(d2).padStart(2,'0');
+        if(h.weekdays.indexOf(getHabitWeekday(iso2))>=0) monthlyExpected++;
       }
     }
   });
@@ -1198,7 +1447,8 @@ function updateHabit(id, patch){
 function deleteHabit(id){
   var h = State.habits.find(function(x){return x.id===id;});
   if(!h) return;
-  if(!confirm('删除打卡「'+h.title+'」？其历史打卡记录也将一并删除。')) return;
+  var n = State.habitLogs.filter(function(l){return l.habitId===id;}).length;
+  if(!confirm('彻底删除「'+h.title+'」？\n该项目的全部 '+n+' 条打卡记录将一并删除且无法恢复。\n若只是想结束并保留记录，请改用「结束」。')) return;
   State.habits = State.habits.filter(function(x){return x.id!==id;});
   State.habitLogs = State.habitLogs.filter(function(l){return l.habitId!==id;});
   // 多端安全：记录习惯删除标记
@@ -1211,22 +1461,87 @@ function deleteHabit(id){
   renderAll();
   toast('已删除');
 }
+// v36：打卡录入弹窗。长期打卡无数量目标时可直接确认；挑战按配置填数量/感悟
+var CheckInState = { habitId: null };
 function markHabitDone(id){
   var today = todayISO();
-  if(isHabitCompletedOn(id, today)) return;
+  if(isHabitCompletedOn(id, today)){ toast('今天已打卡', true); return; }
+  var h = State.habits.find(function(x){return x.id===id;});
+  if(!h) return;
+  // v36 修复：已结束/已归档项目禁止再写入日志（含日历历史事件入口）
+  if(h.status==='closed'){ toast('该项目已结束，不能再打卡', true); return; }
+  // 挑战必须在周期内
+  if(h.kind==='challenge' && !isChallengeDueOn(h, today)){
+    toast('不在挑战周期内，不能打卡', true); return;
+  }
+  CheckInState.habitId = id;
+  document.getElementById('checkinTitle').textContent = '打卡 · ' + h.title;
+  var needAmount = h.kind==='challenge' && !!h.amountTarget;
+  var unit = h.amountUnit || '';
+  var body = '';
+  body += '<div class="form-row"><label>打卡日期</label><span style="color:var(--text-2);font-size:13px">'+escapeHtml(fmtDate(today))+'（'+today+'）</span></div>';
+  if(needAmount){
+    body += '<div class="form-row"><label>本次'+escapeHtml(unit?('（'+unit+'）'):'')+' <span style="color:var(--danger)">*</span></label>';
+    body += '<input type="number" id="cifAmount" min="0" step="any" placeholder="本次完成的'+escapeHtml(unit||'数量')+'，如 10"></div>';
+    body += '<div class="habit-form-note">目标累计 '+h.amountTarget+' '+escapeHtml(unit)+'，当前已累计 '+getHabitAmountTotal(id)+' '+escapeHtml(unit)+'</div>';
+  }
+  var noteRequired = h.kind==='challenge' && !!h.noteRequired;
+  body += '<div class="form-row" style="margin-top:10px"><label>'+(noteRequired?'感悟/备注 <span style="color:var(--danger)">*</span>':'感悟/备注（可选）')+'</label>';
+  body += '<textarea id="cifNote" rows="3" placeholder="'+(noteRequired?'填写本次收获或灵感（必填）':'记录一句收获（可选）')+'"></textarea></div>';
+  document.getElementById('checkinBody').innerHTML = body;
+  document.getElementById('checkinMask').classList.add('show');
+  setTimeout(function(){ var el=document.getElementById('cifAmount'); if(el) el.focus(); },50);
+}
+function closeCheckIn(){
+  document.getElementById('checkinMask').classList.remove('show');
+  CheckInState.habitId = null;
+}
+function confirmCheckIn(){
+  var id = CheckInState.habitId;
+  if(!id) return;
+  var h = State.habits.find(function(x){return x.id===id;});
+  if(!h){ closeCheckIn(); return; }
+  var amount = null, note = '';
+  if(h.kind==='challenge' && h.amountTarget){
+    var amtEl = document.getElementById('cifAmount');
+    var amt = parseFloat(amtEl && amtEl.value);
+    if(!(amt > 0)){ toast('请填写本次完成的'+(h.amountUnit||'数量'), true); return; }
+    amount = amt;
+  }
+  if(h.kind==='challenge' && h.noteRequired){
+    note = (document.getElementById('cifNote').value||'').trim();
+    if(!note){ toast('该挑战要求填写感悟/备注', true); return; }
+  } else {
+    note = (document.getElementById('cifNote').value||'').trim();
+  }
+  var today = todayISO();
+  if(isHabitCompletedOn(id, today)){ closeCheckIn(); toast('今天已打卡', true); return; }
   var ts = nowISO();
-  State.habitLogs.push({ id: uid(), habitId: id, date: today,
-                         createdAt: ts, updatedAt: ts, completedAt: ts });
+  State.habitLogs.push(normHabitLog({ id: uid(), habitId: id, date: today,
+    createdAt: ts, updatedAt: ts, completedAt: ts, amount: amount, note: note }));
   saveHabitsToRecord();
+  closeCheckIn();
   renderAll();
-  toast('已打卡 ✓');
+  // 挑战打卡后若已达双目标，提示但不自动关闭（保留到期对账的统一口径；用户也可手动结束）
+  if(h.kind==='challenge'){
+    var r = judgeChallenge(h);
+    if(r==='success') toast('打卡成功 ✓ 双目标已达成，可手动结束或等周期结束');
+    else toast('已打卡 ✓');
+  } else {
+    toast('已打卡 ✓');
+  }
 }
 
 /* ============ Habit editor modal ============ */
 var HabitEditorState = { habit: null, isNew: false };
 function openHabitEditor(habit){
   HabitEditorState.isNew = !habit;
-  HabitEditorState.habit = habit ? Object.assign({}, habit) : { title:'', mode:'weekday', weekdays:[], countPerWeek:3, createdAt: todayISO() };
+  HabitEditorState.habit = habit ? Object.assign({}, habit) : {
+    title:'', kind:'habit', mode:'weekday', weekdays:[], countPerWeek:3,
+    note:'', createdAt: todayISO(),
+    status:'active', startDate:todayISO(), endDate:'', cadence:'daily',
+    perWeek:null, dayTarget:null, amountTarget:null, amountUnit:'页', noteRequired:false
+  };
   document.getElementById('habitEditorTitle').textContent = HabitEditorState.isNew ? '新增打卡' : '编辑打卡';
   renderHabitEditorBody();
   document.getElementById('habitEditorMask').classList.add('show');
@@ -1239,62 +1554,137 @@ function closeHabitEditor(){
 function renderHabitEditorBody(){
   var h = HabitEditorState.habit;
   var isNew = HabitEditorState.isNew;
+  var isChallenge = h.kind==='challenge';
   var body = '';
-  body += '<div class="form-row"><label>打卡名称</label><input type="text" id="hefTitle" value="'+escapeHtml(h.title)+'" placeholder="如：每天运动30分钟" maxlength="60"></div>';
+  // 类型切换（新建可选；编辑时锁定，避免习惯/挑战互转污染统计口径）
+  body += '<div class="form-row"><label>类型</label><select id="hefKind"'+(isNew?'':' disabled')+'>';
+  body += '<option value="habit"'+(!isChallenge?' selected':'')+'>长期打卡（无截止，按周节奏）</option>';
+  body += '<option value="challenge"'+(isChallenge?' selected':'')+'>短期挑战（有截止日期与目标）</option>';
+  body += '</select></div>';
+  body += '<div class="form-row"><label>名称</label><input type="text" id="hefTitle" value="'+escapeHtml(h.title)+'" placeholder="'+(isChallenge?'如：2 周读完《金钱心理学》':'如：每天运动30分钟')+'" maxlength="60"></div>';
   body += '<div class="form-row"><label>备注</label><textarea id="hefNote" rows="2" placeholder="补充说明（可选）">'+escapeHtml(h.note||'')+'</textarea></div>';
+
+  // ===== 长期打卡字段 =====
+  body += '<div id="hefHabitRows">';
   body += '<div class="form-row"><label>重复周期</label><select id="hefMode">';
   body += '<option value="weekday"'+(h.mode==='weekday'?' selected':'')+'>每周指定周几</option>';
   body += '<option value="count"'+(h.mode==='count'?' selected':'')+'>每周固定次数</option>';
   body += '</select></div>';
-  // 周几选择（weekday 模式）
   body += '<div class="form-row" id="hefWeekdayRow"><label>打卡日期（周几）</label><div class="habit-day-pick">';
   for(var i=0;i<7;i++){
     var checked = (h.weekdays||[]).indexOf(i)>=0;
     body += '<label><input type="checkbox" class="hef-day" value="'+i+'"'+(checked?' checked':'')+'><span>'+HABIT_WEEK_NAMES[i]+'</span></label>';
   }
   body += '</div></div>';
-  // 每周次数（count 模式）
   body += '<div class="form-row" id="hefCountRow" style="display:none"><label>每周打卡次数</label><input type="number" id="hefCount" min="1" max="7" value="'+((h.countPerWeek||3)>0?h.countPerWeek:3)+'"><div class="habit-form-note">每周达到该次数后，本周不再提醒</div></div>';
-  // 创建日期
+  body += '</div>';
+
+  // ===== 短期挑战字段 =====
+  body += '<div id="hefChallengeRows" style="display:none">';
+  body += '<div class="form-row"><label>开始日期</label><input type="date" id="hefStart" value="'+escapeHtml(h.startDate||todayISO())+'"></div>';
+  body += '<div class="form-row"><label>截止日期 <span style="color:var(--danger)">*</span></label><input type="date" id="hefEnd" value="'+escapeHtml(h.endDate||'')+'"><div class="habit-form-note">到期自动结算并归档，未达标也保留完成率</div></div>';
+  body += '<div class="form-row"><label>打卡节奏</label><select id="hefCadence">';
+  body += '<option value="daily"'+(h.cadence!=='weekly'?' selected':'')+'>每天打卡</option>';
+  body += '<option value="weekly"'+(h.cadence==='weekly'?' selected':'')+'>每周固定次数</option>';
+  body += '</select></div>';
+  body += '<div class="form-row" id="hefPerWeekRow" style="display:none"><label>每周打卡次数</label><input type="number" id="hefPerWeek" min="1" max="7" value="'+(h.perWeek||3)+'"></div>';
+  body += '<div class="form-row"><label>目标①·累计打卡天数 <span style="color:var(--danger)">*</span></label><input type="number" id="hefDayTarget" min="1" value="'+(h.dayTarget||'')+'" placeholder="如 14"><div class="habit-form-note">按累计天数判定，中断不清零；连续天数仅作展示</div></div>';
+  body += '<div class="form-row"><label>目标②·累计数量（可选）</label><div style="display:flex;gap:8px"><input type="number" id="hefAmountTarget" min="0" step="any" value="'+(h.amountTarget||'')+'" placeholder="如 300" style="flex:1"><input type="text" id="hefAmountUnit" value="'+escapeHtml(h.amountUnit||'页')+'" placeholder="单位" maxlength="6" style="width:90px"></div><div class="habit-form-note">留空则只考核天数；填了则每次打卡需录入本次数量</div></div>';
+  body += '<div class="form-row"><label>感悟/备注</label><label style="display:flex;align-items:center;gap:8px;font-weight:400;color:var(--text-2)"><input type="checkbox" id="hefNoteRequired"'+(h.noteRequired?' checked':'')+'> 每次打卡必须填写感悟（参考读书打卡）</label></div>';
+  body += '</div>';
+
   body += '<div class="form-row"><label>创建日期</label><span id="hefCreated" style="color:var(--text-2);font-size:13px">'+escapeHtml(h.createdAt||todayISO())+'</span></div>';
   document.getElementById('habitEditorBody').innerHTML = body;
-  // 模式切换联动
+
+  // 类型切换
+  var kindEl = document.getElementById('hefKind');
+  var toggleKind = function(){
+    var ch = kindEl.value==='challenge';
+    document.getElementById('hefChallengeRows').style.display = ch ? '' : 'none';
+    document.getElementById('hefHabitRows').style.display = ch ? 'none' : '';
+  };
+  kindEl.addEventListener('change', toggleKind);
+  // 长期打卡周期切换
   var modeEl = document.getElementById('hefMode');
-  var toggleRows = function(){
+  var toggleMode = function(){
     var isCount = modeEl.value==='count';
     document.getElementById('hefWeekdayRow').style.display = isCount ? 'none' : '';
     document.getElementById('hefCountRow').style.display = isCount ? '' : 'none';
   };
-  modeEl.addEventListener('change', toggleRows);
-  toggleRows();
-  // 删除按钮仅编辑模式显示
-  document.getElementById('habitEditorDelete').style.display = isNew ? 'none' : '';
+  modeEl.addEventListener('change', toggleMode);
+  // 挑战节奏切换
+  var cadEl = document.getElementById('hefCadence');
+  var toggleCadence = function(){
+    document.getElementById('hefPerWeekRow').style.display = cadEl.value==='weekly' ? '' : 'none';
+  };
+  cadEl.addEventListener('change', toggleCadence);
+  toggleKind(); toggleMode(); toggleCadence();
+  // 底部按钮：新建隐藏删除；编辑时区分「结束」与「彻底删除」
+  var delBtn = document.getElementById('habitEditorDelete');
+  if(isNew){
+    delBtn.style.display='none';
+  } else {
+    delBtn.style.display='';
+    if(h.status==='closed'){
+      delBtn.textContent = '彻底删除（含记录）';
+    } else {
+      delBtn.textContent = '结束并保留记录';
+    }
+  }
 }
 function saveHabitEditor(){
   var h = HabitEditorState.habit;
   if(!h) return;
   var title = document.getElementById('hefTitle').value.trim();
   var note = document.getElementById('hefNote').value.trim();
-  if(!title){ toast('请输入打卡名称', true); return; }
-  var mode = document.getElementById('hefMode').value;
-  if(mode==='weekday'){
-    var days = [];
-    document.querySelectorAll('.hef-day:checked').forEach(function(cb){ days.push(parseInt(cb.value,10)); });
-    if(!days.length){ toast('请至少选择 1 个打卡日', true); return; }
-    h.mode = 'weekday'; h.weekdays = days;
+  if(!title){ toast('请输入名称', true); return; }
+  var kind = document.getElementById('hefKind').value;
+  h.title = title; h.note = note; h.kind = kind;
+  h.updatedAt = nowISO();
+
+  if(kind==='challenge'){
+    var start = document.getElementById('hefStart').value || todayISO();
+    var end = document.getElementById('hefEnd').value;
+    if(!end){ toast('请选择挑战截止日期', true); return; }
+    if(end < start){ toast('截止日期不能早于开始日期', true); return; }
+    var dayTarget = parseInt(document.getElementById('hefDayTarget').value,10) || 0;
+    if(dayTarget<1){ toast('请填写目标累计打卡天数', true); return; }
+    var amtVal = parseFloat(document.getElementById('hefAmountTarget').value);
+    var unit = document.getElementById('hefAmountUnit').value.trim();
+    if(amtVal>0 && !unit){ toast('填了数量目标就要填单位（如 页/分钟/次）', true); return; }
+    h.kind='challenge'; h.mode='challenge';
+    h.startDate=start; h.endDate=end;
+    h.cadence=document.getElementById('hefCadence').value;
+    h.perWeek = h.cadence==='weekly' ? (parseInt(document.getElementById('hefPerWeek').value,10)||3) : null;
+    h.dayTarget=dayTarget;
+    h.amountTarget = amtVal>0 ? amtVal : null;
+    h.amountUnit = amtVal>0 ? unit : '';
+    h.noteRequired = document.getElementById('hefNoteRequired').checked;
   } else {
-    var cnt = parseInt(document.getElementById('hefCount').value,10) || 0;
-    if(cnt<1 || cnt>7){ toast('每周次数需在 1-7 之间', true); return; }
-    h.mode = 'count'; h.countPerWeek = cnt; h.weekdays = [];
+    var mode = document.getElementById('hefMode').value;
+    if(mode==='weekday'){
+      var days = [];
+      document.querySelectorAll('.hef-day:checked').forEach(function(cb){ days.push(parseInt(cb.value,10)); });
+      if(!days.length){ toast('请至少选择 1 个打卡日', true); return; }
+      h.mode='weekday'; h.weekdays=days;
+    } else {
+      var cnt = parseInt(document.getElementById('hefCount').value,10) || 0;
+      if(cnt<1 || cnt>7){ toast('每周次数需在 1-7 之间', true); return; }
+      h.mode='count'; h.countPerWeek=cnt; h.weekdays=[];
+    }
+    h.kind='habit';
+    // 清空挑战专属字段，保持数据干净
+    h.startDate=''; h.endDate=''; h.cadence='daily'; h.perWeek=null;
+    h.dayTarget=null; h.amountTarget=null; h.amountUnit=''; h.noteRequired=false;
   }
-  h.title = title;
-  h.note = note;
+
   if(HabitEditorState.isNew){
     h.id = uid();
     h.createdAt = todayISO();
+    h.status='active'; h.closedAt=null; h.result=null;
     State.habits.push(normHabit(h));
     saveHabitsToRecord();
-    toast('已新建打卡');
+    toast(kind==='challenge' ? '已新建挑战' : '已新建打卡');
   } else {
     var idx = -1;
     for(var i=0;i<State.habits.length;i++){ if(State.habits[i].id===h.id){idx=i;break;} }
@@ -1649,41 +2039,64 @@ function toggleFocus(id){
 var HABIT_WEEK_NAMES = ['一','二','三','四','五','六','日'];
 function habitPeriodText(h){
   if(!h) return '';
+  if(h.kind==='challenge'){
+    var cad = h.cadence==='weekly' ? ('每周'+(h.perWeek||3)+'次') : '每天打卡';
+    return '挑战 '+h.startDate+' ~ '+h.endDate+' · '+cad;
+  }
   if(h.mode==='count') return '每周固定 '+h.countPerWeek+' 次';
   var days = (h.weekdays||[]).map(function(w){ return '周'+HABIT_WEEK_NAMES[w]; }).join('、');
   return days ? '每周 '+days : '未设置周期';
 }
-// "今天要处理" 下方的长期打卡区块（无数据也显示，保留「新增」入口）
+// v36：挑战进度条 HTML
+function challengeBarHTML(label, cur, target, unit){
+  var pct = target ? Math.min(100, Math.round(cur/target*100)) : 0;
+  var safeUnit = unit ? ' '+escapeHtml(unit) : '';
+  var valText = target ? (cur+'/'+target+safeUnit) : (cur+safeUnit);
+  return '<div class="ch-bar-row"><span class="ch-bar-label">'+escapeHtml(label)+' '+valText+'</span>'
+    + '<div class="ch-bar"><div class="ch-bar-fill" style="width:'+pct+'%"></div></div></div>';
+}
+// "今天要处理" 下方的长期打卡区块（v36：只显示进行中；已结束进侧边栏「已结束挑战」）
 function renderHabitSection(){
   var today = todayISO();
-  var hasAny = !!(State.habits && State.habits.length);
+  var active = (State.habits||[]).filter(function(x){return x.status!=='closed';});
+  var hasAny = active.length>0;
   var h = '';
   h += '<section class="habit-section">';
-  h += '<div class="habit-section-head"><h3>长期打卡</h3>';
+  h += '<div class="habit-section-head"><h3>长期打卡 · 挑战</h3>';
   h += '<button class="btn btn-sm btn-ghost" data-habit-act="add">'+ICONS.plus+' 新增</button></div>';
   if(!hasAny){
-    h += '<div class="habit-empty">还没有长期打卡任务，点击「新增」创建一个吧（如：每周一三五运动 / 每周跑步3次）。</div>';
+    h += '<div class="habit-empty">还没有进行中的打卡/挑战，点击「新增」创建一个（长期打卡如每周运动3次，或短期挑战如2周读完一本书）。</div>';
   } else {
     h += '<div class="habit-list">';
-    State.habits.forEach(function(hab){
+    active.forEach(function(hab){
+      var isCh = hab.kind==='challenge';
       var due = isHabitDueOn(hab, today);
       var done = isHabitCompletedOn(hab.id, today);
       var cls = done ? 'habit-done' : (due ? 'habit-due' : 'habit-idle');
       var st = getHabitStats(hab.id);
       var lastText = st.lastCheckIn ? fmtDateTime(st.lastCheckIn) : '—';
-      h += '<div class="habit-item '+cls+'" data-habit-id="'+hab.id+'" title="'+escapeHtml(habitPeriodText(hab))+'">';
+      h += '<div class="habit-item '+cls+(isCh?' habit-challenge':'')+'" data-habit-id="'+hab.id+'" title="'+escapeHtml(habitPeriodText(hab))+'">';
       h += '<div class="habit-main">';
-      h += '<div class="habit-name">'+escapeHtml(hab.title)+'</div>';
+      h += '<div class="habit-name">'+(isCh?'<span class="ch-tag">挑战</span> ':'')+escapeHtml(hab.title)+'</div>';
       if(hab.note) h += '<div class="habit-note">'+escapeHtml(hab.note)+'</div>';
-      h += '<div class="habit-stats-line"><b>累计打卡 '+st.cumulative+' 次</b><span>|</span><span>最后打卡：'+lastText+'</span></div>';
+      if(isCh){
+        var p = getChallengeProgress(hab);
+        var deadline = p.daysLeft>0 ? ('剩余 '+p.daysLeft+' 天') : (p.daysLeft===0 ? '今天截止' : '已到期');
+        h += '<div class="habit-stats-line"><b style="color:var(--warn)">'+deadline+'</b><span>|</span><span>连续 '+getHabitStreak(hab.id)+' 天</span><span>|</span><span>最后打卡：'+lastText+'</span></div>';
+        h += '<div class="ch-bars">'+challengeBarHTML('天数', p.dayCount, hab.dayTarget, '天');
+        if(hab.amountTarget) h += challengeBarHTML('数量', p.amountTotal, hab.amountTarget, hab.amountUnit);
+        h += '</div>';
+      } else {
+        h += '<div class="habit-stats-line"><b>累计打卡 '+st.cumulative+' 次</b><span>|</span><span>最后打卡：'+lastText+'</span></div>';
+      }
       h += '</div>';
       if(done){
         h += '<span class="habit-done-tag">✓ 今日已打卡</span>';
       } else if(due){
-        h += '<button class="btn btn-sm btn-primary" data-habit-act="done" data-habit-id="'+hab.id+'">完成</button>';
+        h += '<button class="btn btn-sm btn-primary" data-habit-act="done" data-habit-id="'+hab.id+'">打卡</button>';
       }
       h += '<button class="btn btn-sm btn-ghost habit-edit" data-habit-act="edit" data-habit-id="'+hab.id+'" title="编辑">编辑</button>';
-      h += '<button class="btn btn-sm btn-ghost habit-del" data-habit-act="del" data-habit-id="'+hab.id+'" title="删除">删除</button>';
+      h += '<button class="btn btn-sm btn-ghost habit-del" data-habit-act="close" data-habit-id="'+hab.id+'" title="结束并保留记录">结束</button>';
       h += '</div>';
     });
     h += '</div>';
@@ -2005,7 +2418,12 @@ function bindTodayEvents(c){
       runOverdueCleanup(b.getAttribute('data-oc-act'), c);
     });
   });
-  // 长期打卡：完成 / 新增 / 编辑 / 删除
+  // 长期打卡：完成 / 新增 / 编辑 / 删除 / 结束 / 续期 / 回看
+  bindHabitActions(c);
+}
+
+/* v36：打卡相关按钮绑定（今日视图与「已结束挑战」视图共用） */
+function bindHabitActions(c){
   c.querySelectorAll('[data-habit-act]').forEach(function(b){
     b.addEventListener('click', function(){
       var act = b.getAttribute('data-habit-act');
@@ -2014,7 +2432,20 @@ function bindTodayEvents(c){
       else if(act==='done'){ markHabitDone(hid); }
       else if(act==='edit'){ var hab = State.habits.find(function(x){return x.id===hid;}); if(hab) openHabitEditor(hab); }
       else if(act==='del'){ deleteHabit(hid); }
+      else if(act==='close'){ closeHabit(hid); }
+      else if(act==='renew'){ renewChallenge(hid); }
+      else if(act==='reopen'){ reopenHabit(hid); }
     });
+  });
+}
+
+/* v36：打卡录入弹窗事件（静态节点，init 时绑定一次即可） */
+function bindCheckInModal(){
+  document.getElementById('checkinClose').addEventListener('click', closeCheckIn);
+  document.getElementById('checkinCancel').addEventListener('click', closeCheckIn);
+  document.getElementById('checkinConfirm').addEventListener('click', confirmCheckIn);
+  document.getElementById('checkinMask').addEventListener('click', function(e){
+    if(e.target===this) closeCheckIn();
   });
 }
 
@@ -2823,6 +3254,68 @@ function hideAllDone(){
   hits.forEach(function(r){ r.status = ST_ARCHIVE; r.archivedAt = nowISO(); updateRecord(r); });
   renderAll();
   toast('已隐藏 '+hits.length+' 个已完成任务');
+}
+/* v36：已结束挑战 / 已结束打卡 回看视图（记录全保留） */
+var RESULT_TEXT = { success:'挑战成功', partial:'部分完成', failed:'未达标' };
+function renderChallenges(){
+  var c = document.getElementById('content');
+  var closed = (State.habits||[]).filter(function(x){return x.status==='closed';})
+    .sort(function(a,b){ return (b.closedAt||b.createdAt) < (a.closedAt||a.createdAt) ? -1 : 1; });
+  var h = '';
+  if(!closed.length){
+    h += '<div class="empty-state">还没有已结束的挑战或打卡。<br>在「今天要处理」里对某个打卡点「结束」，或等挑战到期自动结算后，会归档到这里，历史记录可随时回看。</div>';
+    c.innerHTML = h;
+    bindHabitActions(c);
+    return;
+  }
+  h += '<div class="closed-list">';
+  closed.forEach(function(hab){
+    var isCh = hab.kind==='challenge';
+    var logs = getHabitLogs(hab.id);
+    var streak = getHabitStreak(hab.id);
+    var best = getHabitBestStreak(hab.id);
+    var amountTotal = getHabitAmountTotal(hab.id);
+    h += '<div class="closed-card">';
+    h += '<div class="cc-head"><span class="cc-title">'+(isCh?'<span class="ch-tag">挑战</span> ':'')+escapeHtml(hab.title)+'</span>';
+    if(isCh && hab.result) h += '<span class="result-badge result-'+hab.result+'">'+RESULT_TEXT[hab.result]+'</span>';
+    else h += '<span class="result-badge" style="background:var(--border-2);color:var(--text-2)">已结束</span>';
+    h += '</div>';
+    h += '<div class="cc-meta">';
+    if(isCh){
+      h += '<span>周期：'+escapeHtml(hab.startDate)+' ~ '+escapeHtml(hab.endDate)+'</span>';
+      h += '<span>打卡 <b>'+logs.length+'</b> 天 / 目标 '+hab.dayTarget+' 天</span>';
+      if(hab.amountTarget) h += '<span>'+escapeHtml(hab.amountUnit)+' <b>'+amountTotal+'</b> / '+hab.amountTarget+'</span>';
+      h += '<span>最长连续 '+best+' 天</span>';
+    } else {
+      h += '<span>累计打卡 <b>'+logs.length+'</b> 次</span>';
+      h += '<span>最长连续 '+best+' 天</span>';
+      if(hab.closedAt) h += '<span>结束于 '+escapeHtml(hab.closedAt)+'</span>';
+    }
+    h += '</div>';
+    if(hab.note) h += '<div class="habit-note">'+escapeHtml(hab.note)+'</div>';
+    if(isCh && hab.amountTarget) h += '<div class="ch-bars">'+challengeBarHTML('天数', logs.length, hab.dayTarget, '天')+challengeBarHTML('数量', amountTotal, hab.amountTarget, hab.amountUnit)+'</div>';
+    // 操作
+    h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">';
+    if(isCh) h += '<button class="btn btn-sm btn-primary" data-habit-act="renew" data-habit-id="'+hab.id+'">一键续期（新开一轮）</button>';
+    else h += '<button class="btn btn-sm btn-ghost" data-habit-act="reopen" data-habit-id="'+hab.id+'">重新开启</button>';
+    h += '<button class="btn btn-sm btn-ghost" data-habit-act="edit" data-habit-id="'+hab.id+'">查看/编辑</button>';
+    h += '<button class="btn btn-sm btn-ghost habit-del" data-habit-act="del" data-habit-id="'+hab.id+'">彻底删除</button>';
+    h += '</div>';
+    // 打卡时间线（倒序，含数量与感悟）
+    if(logs.length){
+      h += '<div class="closed-timeline">';
+      logs.slice().reverse().forEach(function(l){
+        var line = '<b>'+escapeHtml(fmtDate(l.date))+'</b>';
+        if(l.amount!=null) line += ' · '+l.amount+escapeHtml(hab.amountUnit||'');
+        h += '<div class="tl-item">'+line+(l.note?'<div class="tl-note">'+escapeHtml(l.note)+'</div>':'')+'</div>';
+      });
+      h += '</div>';
+    }
+    h += '</div>';
+  });
+  h += '</div>';
+  c.innerHTML = h;
+  bindHabitActions(c);
 }
 function renderArchive(){
   var c = document.getElementById('content');
@@ -3636,7 +4129,7 @@ function switchView(view){
   document.querySelectorAll('.mt-item').forEach(function(n){
     n.classList.toggle('active', n.getAttribute('data-view')===view);
   });
-  var titles = { today:'今天要处理', inbox:'收集箱', goals:'目标追踪', kanban:'看板视图', calendar:'日历视图', dashboard:'数据仪表盘', archive:'归档区' };
+  var titles = { today:'今天要处理', inbox:'收集箱', goals:'目标追踪', kanban:'看板视图', calendar:'日历视图', dashboard:'数据仪表盘', archive:'归档区', challenges:'已结束挑战' };
   document.getElementById('pageTitle').textContent = titles[view]||'FocusDesk';
   document.getElementById('sidebar').classList.remove('open');
   document.getElementById('sidebarMask').classList.remove('show');
@@ -3653,9 +4146,11 @@ function renderView(){
   else if(State.currentView==='calendar') renderCalendar();
   else if(State.currentView==='dashboard') renderDashboard();
   else if(State.currentView==='archive') renderArchive();
+  else if(State.currentView==='challenges') renderChallenges();
 }
 function renderAll(){
   reconcileRecurring();        // 重复任务声明式对账：缺的建、多的删、改期的校正（幂等，多端一致）
+  reconcileChallenges();       // v36：到期挑战自动结算归档（幂等，多端一致）
   updateBadges(); updateTopbarStats(); renderView();
 }
 // 顶部常驻「今日已完成 X · 还有 Y 项未完成」；口径与「范围内已完成」一致
@@ -3718,6 +4213,14 @@ function updateBadges(){
       if(arcCount>0){ el.style.display=''; el.textContent=arcCount; } else { el.style.display='none'; }
     }
   });
+  // v36：已结束挑战/打卡徽标
+  var closedCount = (State.habits||[]).filter(function(x){return x.status==='closed';}).length;
+  ['badge-challenges','mb-challenges'].forEach(function(id){
+    var el = document.getElementById(id);
+    if(el){
+      if(closedCount>0){ el.style.display=''; el.textContent=closedCount; } else { el.style.display='none'; }
+    }
+  });
 }
 
 function init(){
@@ -3743,7 +4246,7 @@ function init(){
     if(e.target===this) closeEditor();
   });
   document.addEventListener('keydown', function(e){
-    if(e.key==='Escape'){ closeEditor(); closeSubEditor(); closeExport(); closeDashPopup(); closeHabitEditor(); }
+    if(e.key==='Escape'){ closeEditor(); closeSubEditor(); closeExport(); closeDashPopup(); closeHabitEditor(); closeCheckIn(); }
     if((e.metaKey||e.ctrlKey) && e.key==='Enter'){
       if(document.getElementById('modalMask').classList.contains('show')) saveEditor();
       if(document.getElementById('subModalMask').classList.contains('show')) saveSubEditor();
@@ -3775,12 +4278,16 @@ function init(){
   document.getElementById('habitEditorDelete').addEventListener('click', function(){
     var h = HabitEditorState.habit;
     if(!h) return;
+    var id = h.id, isClosed = (h.status==='closed');
     closeHabitEditor();
-    deleteHabit(h.id);
+    // v36：active 时该按钮=结束并保留记录；closed 时才是彻底删除
+    if(isClosed) deleteHabit(id);
+    else closeHabit(id);
   });
   document.getElementById('habitEditorMask').addEventListener('click', function(e){
     if(e.target===this) closeHabitEditor();
   });
+  bindCheckInModal();
   // quick add
   document.getElementById('btnQuickAdd').addEventListener('click', function(){
     openEditor({ type:TYPE_TASK, status:ST_TODO, subtasks:[] });
@@ -3923,17 +4430,35 @@ function mergeHabitSysRec(a, b){
     return isNaN(d.getTime()) ? 0 : d.getTime();
   }
   var out = Object.assign({}, tick(a) >= tick(b) ? a : b);
+  // v36 修复#1：同 id 习惯取较新版本；先放 b 再放 a，严格大于才替换，保证平局结果确定。
+  // 平局（tick 相等，常见于本机刚保存即被云端旧版回拉）时优先保留字段更全的一方：
+  // 含挑战字段（kind=challenge 或有 endDate）的对象胜出，避免云端裁剪版把本机挑战降级成死项目。
+  function richer(x, y){
+    if(!x) return y;
+    if(!y) return x;
+    var score = function(o){ return (o.kind==='challenge'?2:0) + (o.endDate?1:0) + (o.status==='closed'?1:0); };
+    return score(x) >= score(y) ? x : y;
+  }
   var hmap = {};
-  // 同 id 习惯取较新版本；先放 b 再放 a，严格大于才替换，保证平局结果确定
   (b.habits || []).concat(a.habits || []).forEach(function(h){
     if(!h || !h.id) return;
-    if(!hmap[h.id] || tick(h) > tick(hmap[h.id])) hmap[h.id] = h;
+    if(!hmap[h.id]){ hmap[h.id] = h; return; }
+    var cur = hmap[h.id], ct = tick(cur), nt = tick(h);
+    if(nt > ct) hmap[h.id] = h;
+    else if(nt === ct) hmap[h.id] = richer(cur, h);
   });
   out.habits = Object.keys(hmap).map(function(k){ return hmap[k]; });
   var lmap = {};
   (b.habitLogs || []).concat(a.habitLogs || []).forEach(function(l){
     if(!l || !l.id) return;
-    if(!lmap[l.id] || tick(l) > tick(lmap[l.id])) lmap[l.id] = l;
+    if(!lmap[l.id]){ lmap[l.id] = l; return; }
+    var lc = lmap[l.id], ct2 = tick(lc), nt2 = tick(l);
+    if(nt2 > ct2) lmap[l.id] = l;
+    // v36 修复#2：日志平局时保留含 amount/note 的更全版本
+    else if(nt2 === ct2){
+      var fuller = ((l.amount!=null||l.note) && !(lc.amount!=null||lc.note)) ? l : lc;
+      lmap[l.id] = fuller;
+    }
   });
   var byDay = {};
   Object.keys(lmap).forEach(function(k){
@@ -4652,26 +5177,57 @@ function bindCalendarEvents(c){
       order: t.sort || 0 };
   }
   function habitToRow(h, userId, now){
+    // v36：kind=challenge 的挑战字段整体映射；长期打卡字段保持原样
+    var kind = h.kind === 'challenge' ? 'challenge' : 'habit';
     return {
       id: h.id || uid(), user_id: userId, name: h.title || '',
       weekdays: JSON.stringify(h.weekdays || []),
-      note: h.note || '', mode: h.mode === 'count' ? 'count' : 'weekday',
+      note: h.note || '',
+      mode: h.mode === 'count' ? 'count' : (h.mode === 'challenge' ? 'challenge' : 'weekday'),
       count_per_week: parseInt(h.countPerWeek, 10) || 0,
       sort: 0,
       created_at: h.createdAtFull || h.createdAt || now,
       updated_at: h.updatedAt || h.createdAtFull || h.createdAt || now,
-      synced_at: now
+      synced_at: now,
+      // v36 新增列
+      kind: kind,
+      status: h.status === 'closed' ? 'closed' : 'active',
+      closed_at: h.closedAt || null,
+      result: h.result || null,
+      start_date: h.startDate || null,
+      end_date: h.endDate || null,
+      cadence: h.cadence === 'weekly' ? 'weekly' : 'daily',
+      per_week: (parseInt(h.perWeek,10) > 0) ? parseInt(h.perWeek,10) : null,
+      day_target: (parseInt(h.dayTarget,10) > 0) ? parseInt(h.dayTarget,10) : null,
+      amount_target: (parseFloat(h.amountTarget) > 0) ? parseFloat(h.amountTarget) : null,
+      amount_unit: h.amountUnit || '',
+      note_required: !!h.noteRequired
     };
   }
   function habitFromRow(h){
     var wd = [];
     try { wd = typeof h.weekdays === 'string' ? JSON.parse(h.weekdays) : (h.weekdays || []); } catch(e){ wd = []; }
+    // v36：还原挑战字段；老行无这些列时取默认值，等价于 active 长期打卡
+    var kind = h.kind === 'challenge' ? 'challenge' : 'habit';
+    var mode = (h.mode === 'count' || h.mode === 'challenge') ? h.mode : 'weekday';
+    if(kind === 'challenge') mode = 'challenge';
     return { id: h.id, title: h.name || '', note: h.note || '',
-      mode: h.mode === 'count' ? 'count' : 'weekday', weekdays: wd,
+      kind: kind, mode: mode, weekdays: wd,
       countPerWeek: h.count_per_week || 0,
       createdAt: h.created_at ? h.created_at.slice(0,10) : todayStr(),
       createdAtFull: h.created_at || '',
-      updatedAt: h.updated_at || '' };
+      updatedAt: h.updated_at || '',
+      status: h.status === 'closed' ? 'closed' : 'active',
+      closedAt: h.closed_at || null,
+      result: (h.result === 'success' || h.result === 'partial' || h.result === 'failed') ? h.result : null,
+      startDate: h.start_date || '',
+      endDate: h.end_date || '',
+      cadence: h.cadence === 'weekly' ? 'weekly' : 'daily',
+      perWeek: (parseInt(h.per_week,10) > 0) ? parseInt(h.per_week,10) : null,
+      dayTarget: (parseInt(h.day_target,10) > 0) ? parseInt(h.day_target,10) : null,
+      amountTarget: (parseFloat(h.amount_target) > 0) ? parseFloat(h.amount_target) : null,
+      amountUnit: h.amount_unit || '',
+      noteRequired: !!h.note_required };
   }
 
   /* ---------- 拉取云端 → 本地格式 ---------- */
@@ -4715,7 +5271,9 @@ function bindCalendarEvents(c){
             habitLogs: hlogs.map(function(l){
               return { id: l.id, habitId: l.habit_id, date: l.log_date,
                        createdAt: l.created_at || '', updatedAt: l.updated_at || '',
-                       completedAt: l.completed_at || '' };
+                       completedAt: l.completed_at || '',
+                       amount: (parseFloat(l.amount) > 0) ? parseFloat(l.amount) : null,
+                       note: l.note || '' };
             }),
             createdAt: earliestTick ? new Date(earliestTick).toISOString() : nowISO(),
             updatedAt: latestTick ? new Date(latestTick).toISOString() : nowISO(),
@@ -4909,7 +5467,9 @@ function bindCalendarEvents(c){
           var createdTick = l.createdAt || l.completedAt || now;
           return { id: l.id || uid(), user_id: u, habit_id: l.habitId, log_date: l.date,
                    created_at: createdTick, updated_at: l.updatedAt || createdTick,
-                   synced_at: now, completed_at: l.completedAt || null };
+                   synced_at: now, completed_at: l.completedAt || null,
+                   amount: (parseFloat(l.amount) > 0) ? parseFloat(l.amount) : null,
+                   note: l.note || '' };
         });
         if(!logs.length) return Promise.resolve();
         // 稳定 id + upsert：不再"删全量再重插"——离线设备重连时那会删掉其他设备刚上传的日志。
