@@ -558,10 +558,9 @@ input:focus, textarea:focus { outline: none; }
     <div data-page-node-id="fUbYyP7Q15eZcqAbugdfdg" class="tab-pane" id="tab-idea">
       <div class="idea-tpl-quick" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
         <span style="font-size:12px;color:#86909c">快速模板：</span>
-        <button type="button" class="idea-dir-btn" data-tpl="kedu">📈 刻度</button>
-        <button type="button" class="idea-dir-btn" data-tpl="emotion">🧯 情绪工单</button>
-        <button type="button" class="idea-dir-btn" data-tpl="hated">🔧 讨厌活盘点</button>
         <button type="button" class="idea-dir-btn" data-tpl="grow">🌱 GROW复盘</button>
+        <button type="button" class="idea-dir-btn" data-tpl="distraction">⏱ 分心记录</button>
+        <button type="button" class="idea-dir-btn" data-tpl="disconnect">🧭 断线复盘</button>
       </div>
       <div data-page-node-id="U3VCjESFW9ddt3OqAQIIPR" class="idea-input-wrap">
         <textarea data-page-node-id="ZyL7zn9RU4OEubJ79GZGAz" class="idea-input" id="ideaInput" placeholder="随手记录灵感、想法、碎片思考…
@@ -1900,21 +1899,17 @@ var App = (function () {
 
   // 快速模板：点按钮把骨架灌进输入框，标签走原有 #标签 解析，不新增数据结构
   var IDEA_TEMPLATES = {
-    kedu: {
-      dir: "growth",
-      text: "【刻度】 #刻度\n场景：\nBefore→After：以前我会___，这次我___\n再进一步：下次我可以___"
-    },
-    emotion: {
-      dir: "growth",
-      text: "【情绪工单】 #情绪工单\n事实：（原话原事，禁止形容词）\n假设打叉：（我脑补的态度，写完自己划掉）\n下一步：（25分钟内能做的动作）"
-    },
-    hated: {
-      dir: "work",
-      text: "【讨厌活盘点】 #讨厌活盘点\nC 沟通求人：（场次+一句复盘）\nD 琐碎维护：（哪件在 SOP 化/已交出）\nE 长周期项目：（本月里程碑产物）\n没碰上的写「无」，有进步的补 Before→After"
-    },
     grow: {
       dir: "growth",
       text: "【GROW 教练复盘】 #GROW复盘\nGoal（目标）：我想要什么？成功标准？\nReality（现状）：现在真实情况？已做动作？\nOptions（方案）：可选方案？利弊？\nWill（行动）：我选哪个？第一步+时间？阻碍预案？"
+    },
+    distraction: {
+      dir: "work",
+      text: "【分心记录】 #分心记录\n主线任务：\n恢复用时：约___分钟\n触发来源：他人插话 / 工作消息 / 手机 / 脑内念头 / 任务太难 / 疲劳 / 其他\n拉回动作：\n回来后的第一步："
+    },
+    disconnect: {
+      dir: "work",
+      text: "【断线复盘】 #断线复盘\n原主线：\n最后停在哪一步：\n大约几点偏离：\n第一个触发事件：他人插话 / 临时工作 / 工作消息 / 任务卡住 / 疲劳 / 手机 / 不清楚\n偏离后主要去做了什么：\n结果：到下班未拉回 / 转去处理更紧急事项\n明天重启的第一步：___（具体到打开哪个文件、先做哪一小步）"
     }
   };
 
