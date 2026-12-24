@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
-import { User, Lock, LogIn, LogOut, Mail } from 'lucide-react';
+import { User, Lock, LogIn, LogOut, Mail, HardDrive } from 'lucide-react';
 import { auth } from '../supabase/database';
 
 interface AuthProps {
   onLogin: () => void;
   onLogout: () => void;
+  /** 传入后显示"本地模式（跳过登录）"入口，与门户/其他模块口径一致 */
+  onLocalMode?: () => void;
 }
 
-export function Auth({ onLogin, onLogout }: AuthProps) {
+export function Auth({ onLogin, onLogout, onLocalMode }: AuthProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -177,6 +179,22 @@ export function Auth({ onLogin, onLogout }: AuthProps) {
       >
         {isSignUp ? '已有账户？点击登录' : '没有账户？点击注册'}
       </button>
+
+      {onLocalMode && (
+        <>
+          <div className="my-4 border-t border-gray-100" />
+          <button
+            onClick={onLocalMode}
+            className="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors flex items-center justify-center gap-2"
+          >
+            <HardDrive className="w-4 h-4" />
+            本地模式（跳过登录）
+          </button>
+          <p className="mt-2 text-xs text-gray-400 text-center">
+            本地模式数据仅保存在本机浏览器，登录后可云端同步
+          </p>
+        </>
+      )}
     </div>
   );
 }

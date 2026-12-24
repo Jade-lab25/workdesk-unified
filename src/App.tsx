@@ -1,29 +1,58 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Trophy, Target, FileText, Upload, Download, LogOut,
-  Wifi, WifiOff, RefreshCw, Mail, Lock, UserPlus, LogIn, HardDrive,
+  Wifi, WifiOff, RefreshCw, Mail, Lock, UserPlus, LogIn, HardDrive, LayoutGrid,
 } from 'lucide-react';
 import { auth } from './sync/database';
 import { useSync } from './sync/useSync';
 import { isItemDirty } from './sync/utils/syncState';
+import { readModuleCaches, mergeById } from './sync/utils/moduleCaches';
 import type { User } from '@supabase/supabase-js';
 
-const APP_ENTRIES = [
-  { name: '成就系统', desc: '打卡 · 时间记录 · 成就商店', href: '/achieve/', icon: Trophy, color: '#3B6EF6' },
-  { name: '目标系统', desc: '目标拆解 · 任务 · 习惯打卡', href: '/focusdesk/', icon: Target, color: '#0FA47F' },
-  { name: '总结系统', desc: '灵感 · 工作日志 · 周报生成', href: '/summarydesk/', icon: FileText, color: '#B4631F' },
-] as const;
+// ── 统一工作台外壳 ────────────────────────────────────────────
+// 三个子应用以 iframe 页签保活挂载：切换 = 显示/隐藏，不销毁，
+// 计时器、滚动位置、未保存输入都保留。总览页聚合三份本地缓存。
+type TabKey = 'overview' | 'achieve' | 'focusdesk' | 'summarydesk';
+
+const MODULE_TABS = [
+  { key: 'achieve' as TabKey, name: '成就', full: '成就系统', desc: '打卡 · 时间记录 · 成就商店', href: '/achieve/', icon: Trophy, color: '#3B6EF6' },
+  { key: 'focusdesk' as TabKey, name: '目标', full: '目标系统', desc: '目标拆解 · 任务 · 习惯打卡', href: '/focusdesk/', icon: Target, color: '#0FA47F' },
+  { key: 'summarydesk' as TabKey, name: '总结', full: '总结系统', desc: '灵感 · 工作日志 · 周报生成', href: '/summarydesk/', icon: FileText, color: '#B4631F' },
+];
+
+const TAB_STORAGE_KEY = 'workdesk-active-tab';
 
 // ICP 备案号：备案通过后填入（形如「沪ICP备XXXXXXXX号」），为空时 footer 不渲染。
-// 填号后三个子应用入口也要各挂一行（阶段 2 动作）。
 const ICP_NUMBER = '';
 
 type LocalMode = 'cloud' | 'local';
 
+function loadInitialTab(): TabKey {
+  try {
+    const t = sessionStorage.getItem(TAB_STORAGE_KEY);
+    if (t === 'achieve' || t === 'focusdesk' || t === 'summarydesk') return t;
+  } catch { /* ignore */ }
+  return 'overview';
+}
+
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
-  const [mode, setMode] = useState<LocalMode>('cloud');
+  // 本地模式持久化：刷新后不退回登录卡（与成就系统 sessionStorage 直通配合）
+  const [mode, setModeState] = useState<LocalMode>(() => {
+    try { return localStorage.getItem('workdesk-local-mode') === '1' ? 'local' : 'cloud'; } catch { return 'cloud'; }
+  });
+  const setMode = (m: LocalMode) => {
+    try {
+      if (m === 'local') localStorage.setItem('workdesk-local-mode', '1');
+      else localStorage.removeItem('workdesk-local-mode');
+    } catch { /* ignore */ }
+    setModeState(m);
+  };
   const [checking, setChecking] = useState(true);
+  const [activeTab, setActiveTab] = useState<TabKey>(loadInitialTab);
+  const [visited, setVisited] = useState<Set<TabKey>>(() => new Set<TabKey>(['overview', loadInitialTab()]));
+  // 登录态变化时重挂已加载的 iframe，让子应用重新读取会话
+  const [authEpoch, setAuthEpoch] = useState(0);
 
   useEffect(() => {
     auth.getCurrentUser().then((u) => {
@@ -31,22 +60,46 @@ export default function App() {
       setChecking(false);
     });
     const sub = auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN') { setMode('cloud'); setUser(session?.user ?? null); }
-      if (event === 'SIGNED_OUT') setUser(null);
+      if (event === 'SIGNED_IN') { setMode('cloud'); setUser(session?.user ?? null); setAuthEpoch((n) => n + 1); }
+      if (event === 'SIGNED_OUT') { setUser(null); setAuthEpoch((n) => n + 1); }
     });
     return () => sub.data.subscription.unsubscribe();
   }, []);
 
+  const switchTab = (key: TabKey) => {
+    setActiveTab(key);
+    setVisited((prev) => {
+      if (prev.has(key)) return prev;
+      const next = new Set(prev);
+      next.add(key);
+      return next;
+    });
+    try { sessionStorage.setItem(TAB_STORAGE_KEY, key); } catch { /* ignore */ }
+  };
+
   // 同步协议：登录用户 ID；未登录（含本地模式）传 null，仅读写 localStorage
-  // onDataFetched：下载/同步完成后刷新 React state，让「从云端下载」有可见反馈
   const [dataVersion, setDataVersion] = useState(0);
   const { syncState, loadLocalData, performSync, fetchFromCloud } = useSync(user?.id ?? null, {
     onDataFetched: () => setDataVersion((v) => v + 1),
   });
 
-  // 三组数据概览：成就 / 目标 / 总结
+  // 子应用（iframe）写 localStorage 时，同源其他文档会收到 storage 事件 → 刷新总览
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === 'wb_focusdesk_v1' || e.key === 'sdw:v1:rows' || e.key === 'work-status-app-data') {
+        setDataVersion((v) => v + 1);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
+
+  // 三组数据概览：成就 / 目标 / 总结。
+  // 目标/总结合并门户缓存与模块自身缓存（按 id 去重取新），
+  // 修复"只读成就缓存导致目标/总结恒 0"的问题（dogfood ISSUE-01）。
   const overview = useMemo(() => {
     const data = loadLocalData();
+    const caches = readModuleCaches();
     const groups = [
       {
         key: '成就数据',
@@ -56,77 +109,169 @@ export default function App() {
           ...data.inspirations, ...data.shopItems,
         ] as any[],
       },
-      { key: '目标数据', items: [...(data.fdGoals ?? []), ...(data.fdTasks ?? []), ...(data.fdHabits ?? []), ...(data.fdHabitLogs ?? [])] as any[] },
-      { key: '总结数据', items: [...(data.summaryDocs ?? []), ...(data.summaryIdeas ?? []), ...(data.summaryLogs ?? [])] as any[] },
+      {
+        key: '目标数据',
+        items: [
+          ...mergeById(data.fdGoals ?? [], caches.fdGoals),
+          ...mergeById(data.fdTasks ?? [], caches.fdTasks),
+          ...mergeById(data.fdHabits ?? [], caches.fdHabits),
+          ...mergeById(data.fdHabitLogs ?? [], caches.fdHabitLogs),
+        ] as any[],
+      },
+      {
+        key: '总结数据',
+        items: [
+          ...mergeById(data.summaryDocs ?? [], caches.summaryDocs),
+          ...mergeById(data.summaryIdeas ?? [], caches.summaryIdeas),
+          ...mergeById(data.summaryLogs ?? [], caches.summaryLogs),
+        ] as any[],
+      },
     ];
     return groups.map((g) => ({
       ...g,
       count: g.items.length,
       dirty: g.items.filter((i) => isItemDirty(i)).length,
     }));
-  }, [loadLocalData, syncState.lastSync, syncState.isSyncing, dataVersion]);
+    // activeTab 进依赖：从模块页签切回总览时重读模块缓存
+  }, [loadLocalData, syncState.lastSync, syncState.isSyncing, dataVersion, activeTab]);
+
+  // 本地模式直通：同源 sessionStorage 与 iframe 共享，
+  // 外壳进入本地模式后成就系统无需再点一次（achieve 初始化时读取该键）。
+  // 云端登录后清除该键，成就系统走共享会话。
+  useEffect(() => {
+    try {
+      if (mode === 'local' && !user) sessionStorage.setItem('achieve-local-mode', '1');
+      else sessionStorage.removeItem('achieve-local-mode');
+    } catch { /* ignore */ }
+  }, [mode, user]);
 
   if (checking) return <div className="page"><div className="muted">加载中…</div></div>;
 
   const showPortal = !!user || mode === 'local';
 
+  if (!showPortal) {
+    return (
+      <div className="page">
+        <header className="head">
+          <div>
+            <h1>个人工作台</h1>
+            <p className="muted">成就 · 目标 · 总结，统一账号与数据</p>
+          </div>
+        </header>
+        <AuthCard mode={mode} setMode={setMode} />
+      </div>
+    );
+  }
+
   return (
-    <div className="page">
-      <header className="head">
-        <div>
-          <h1>个人工作台</h1>
-          <p className="muted">成就 · 目标 · 总结，统一账号与数据</p>
-        </div>
-        {user && (
-          <button className="btn-ghost" onClick={() => auth.signOut()}>
-            <LogOut size={14} /> 退出
+    <div className="shell">
+      <header className="shell-top">
+        <div className="shell-brand">个人工作台</div>
+        <nav className="shell-tabs">
+          <button
+            className={`tab ${activeTab === 'overview' ? 'active' : ''}`}
+            onClick={() => switchTab('overview')}
+          >
+            <LayoutGrid size={15} /> 总览
           </button>
-        )}
+          {MODULE_TABS.map((t) => (
+            <button
+              key={t.key}
+              className={`tab ${activeTab === t.key ? 'active' : ''}`}
+              onClick={() => switchTab(t.key)}
+            >
+              <t.icon size={15} /> {t.name}
+            </button>
+          ))}
+        </nav>
+        <div className="shell-right">
+          {user ? (
+            <>
+              <span className="acct muted small">{user.email}</span>
+              <button className="btn-ghost" onClick={() => auth.signOut()}>
+                <LogOut size={14} /> 退出
+              </button>
+            </>
+          ) : (
+            <button className="btn-primary" onClick={() => setMode('cloud')}>
+              <LogIn size={15} /> 登录
+            </button>
+          )}
+        </div>
       </header>
 
-      {!showPortal ? (
-        <AuthCard mode={mode} setMode={setMode} />
-      ) : (
-        <>
-          <section className="grid-3">
-            {APP_ENTRIES.map((a) => (
-              <a key={a.href} className="entry" href={a.href} style={{ '--ac': a.color } as React.CSSProperties}>
-                <div className="entry-ic"><a.icon size={22} /></div>
-                <div className="entry-name">{a.name}</div>
-                <div className="entry-desc">{a.desc}</div>
-                <div className="entry-go">打开 →</div>
-              </a>
-            ))}
-          </section>
-
-          {user ? (
-            <SyncCard
-              user={user}
-              syncState={syncState}
-              overview={overview}
-              onSync={() => performSync(user.id)}
-              onFetch={() => fetchFromCloud(user.id)}
-            />
-          ) : (
-            <section className="card local-banner">
-              <HardDrive size={16} />
-              <div>
-                <b>本地模式</b>：数据仅保存在本机浏览器。
-                <span className="muted small">登录后可在导航页一键云端同步，三个应用数据互通。</span>
-              </div>
-              <button className="btn-primary" onClick={() => setMode('cloud')}>
-                <LogIn size={15} /> 登录
-              </button>
+      <main className="shell-body">
+        <div className="shell-overview" style={{ display: activeTab === 'overview' ? '' : 'none' }}>
+          <div className="page">
+            <section className="grid-3">
+              {MODULE_TABS.map((a) => (
+                <button
+                  key={a.key}
+                  className="entry entry-btn"
+                  onClick={() => switchTab(a.key)}
+                  style={{ '--ac': a.color } as React.CSSProperties}
+                >
+                  <div className="entry-ic"><a.icon size={22} /></div>
+                  <div className="entry-name">{a.full}</div>
+                  <div className="entry-desc">{a.desc}</div>
+                  <div className="entry-go">打开 →</div>
+                </button>
+              ))}
             </section>
-          )}
-        </>
-      )}
 
-      {ICP_NUMBER && (
-        <footer className="icp-footer">
-          <a href="https://beian.miit.gov.cn" target="_blank" rel="noreferrer">{ICP_NUMBER}</a>
-        </footer>
-      )}
+            {user ? (
+              <SyncCard
+                user={user}
+                syncState={syncState}
+                overview={overview}
+                onSync={() => performSync(user.id)}
+                onFetch={() => fetchFromCloud(user.id)}
+              />
+            ) : (
+              <>
+                <section className="card sync-card">
+                  <div className="sync-head"><h2>本机数据概览</h2></div>
+                  <div className="ov-grid">
+                    {overview.map((g) => (
+                      <div key={g.key} className="ov-item">
+                        <div className="ov-name">{g.key}</div>
+                        <div className="ov-num">{g.count}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="sync-hint muted small">统计含三个应用在本机的数据；登录后自动与云端合并。</div>
+                </section>
+                <section className="card local-banner">
+                  <HardDrive size={16} />
+                  <div>
+                    <b>本地模式</b>：数据仅保存在本机浏览器。
+                    <span className="muted small">登录后可在总览页一键云端同步，三个应用数据互通。</span>
+                  </div>
+                  <button className="btn-primary" onClick={() => setMode('cloud')}>
+                    <LogIn size={15} /> 登录
+                  </button>
+                </section>
+              </>
+            )}
+
+            {ICP_NUMBER && (
+              <footer className="icp-footer">
+                <a href="https://beian.miit.gov.cn" target="_blank" rel="noreferrer">{ICP_NUMBER}</a>
+              </footer>
+            )}
+          </div>
+        </div>
+
+        {MODULE_TABS.filter((t) => visited.has(t.key)).map((t) => (
+          <iframe
+            key={`${t.key}-${authEpoch}`}
+            src={t.href}
+            title={t.full}
+            className="module-frame"
+            style={{ display: activeTab === t.key ? '' : 'none' }}
+          />
+        ))}
+      </main>
     </div>
   );
 }

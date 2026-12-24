@@ -900,7 +900,7 @@ input:focus, textarea:focus { outline: none; }
     <h3 data-page-node-id="9QYdKB90gOZPPsUo5jzFUs" style="font-size:15px; margin:12px 0 8px; color:#1f2329"><!--pnid:t9hLtlZRF6BSYx0YLAxrfB-->☁️ 多端同步</h3>
     <ul data-page-node-id="5929Z1TlZKyDpC9UVOhHA0" style="font-size:13px; line-height:1.8; color:#4e5969; margin-left:18px; margin-bottom:12px">
       <li data-page-node-id="1cWt8I3fBCfvzYYnwapCGx"><!--pnid:gXAQn5vWaZxPKtI2HfcC9W-->PC 和手机用同一个链接打开、同一个账号登录，数据自动同步</li>
-      <li data-page-node-id="raiBgbvESErKT5y0wQVuct"><!--pnid:Bbwa2usQdayWlc2aWd5PQH-->右上角「已同步资料库」表示一切正常</li>
+      <li data-page-node-id="raiBgbvESErKT5y0wQVuct"><!--pnid:Bbwa2usQdayWlc2aWd5PQH-->右上角「已同步」表示一切正常</li>
       <li data-page-node-id="OhrPVh7UX6aLSFuGSfWL4n"><!--pnid:HJiOLooRKSqn23xv1QPEHM-->「未登录」状态下也可以用，数据存在本机，登录后自动上传</li>
       <li data-page-node-id="zsnNGgU0Vb1I3EJKsRMMYj"><!--pnid:y6xhZS4qhXn5TYJUv46cQq-->每 60 秒自动同步一次，也可以随时手动刷新</li>
     </ul>
@@ -1268,8 +1268,8 @@ var Store = (function () {
         pill.classList.add("err"); txt.textContent = "本地模式";
         act.hidden = false; act.textContent = "重试"; act.onclick = function () { retry(); };
         noticeHtml = '<div class="notice"><span class="ic">💾</span><div>' +
-          '<b>当前为本地模式</b>：未检测到资料库连接，所有改动保存在本机浏览器，' +
-          '不会同步到云端。请在资料库中打开本页面以启用同步。</div>' +
+          '<b>当前为本地模式</b>：未检测到云端连接（可能是网络或配置问题），' +
+          '所有改动保存在本机浏览器，不会同步到云端。可点击重试重新连接。</div>' +
           '<button type="button" data-act="retry">重试连接</button></div>';
       }
       if (foot) foot.textContent = "本地存储 · 未连接";
@@ -1280,13 +1280,13 @@ var Store = (function () {
       noticeHtml = '<div class="notice"><span class="ic">🔒</span><div>' +
         '<b>未登录，当前可浏览但改动不会上云</b>：你的修改已安全保存在本机' +
         (state().pending ? ('（<b>' + state().pending + ' 项</b>待同步）') : "") +
-        '，登录后会自动写回资料库。</div>' +
+        '，登录后会自动同步到云端。</div>' +
         '<button type="button" data-act="login">登录并同步</button></div>';
       if (foot) foot.textContent = "未登录 · 本地已保存";
     } else {
       pill.classList.add("on");
-      txt.textContent = state().pending ? ("同步中 · " + state().pending) : "已同步资料库";
-      if (foot) foot.textContent = "资料库已连接 · 自动同步";
+      txt.textContent = state().pending ? ("同步中 · " + state().pending) : "已同步";
+      if (foot) foot.textContent = "云端已连接 · 自动同步";
       // 已连接时点击状态条 = 立即同步
       pill.style.cursor = "pointer";
       pill.title = "点击立即同步";

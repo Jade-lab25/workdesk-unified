@@ -26,6 +26,18 @@ function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [syncMessage, setSyncMessage] = useState('');
+  // 本地模式：跳过登录直接用本机数据（与门户口径一致）；会话级记忆，刷新不丢
+  const [localMode, setLocalMode] = useState(() => {
+    try { return sessionStorage.getItem('achieve-local-mode') === '1'; } catch { return false; }
+  });
+  const enterLocalMode = () => {
+    setLocalMode(true);
+    try { sessionStorage.setItem('achieve-local-mode', '1'); } catch { /* ignore */ }
+  };
+  const exitLocalMode = () => {
+    setLocalMode(false);
+    try { sessionStorage.removeItem('achieve-local-mode'); } catch { /* ignore */ }
+  };
 
   const {
     state,
@@ -117,6 +129,7 @@ function App() {
   const handleLogin = async () => {
     const user = await supabaseAuth.getCurrentUser();
     if (user) {
+      exitLocalMode();
       setIsAuthenticated(true);
       setUserId(user.id);
       await fetchFromCloud(user.id);
@@ -126,6 +139,7 @@ function App() {
   };
 
   const handleLogout = () => {
+    exitLocalMode();
     setIsAuthenticated(false);
     setUserId(null);
     setSyncMessage('已退出登录');
@@ -319,16 +333,27 @@ function App() {
     }
   };
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated && !localMode) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center px-4">
-        <Auth onLogin={handleLogin} onLogout={handleLogout} />
+        <Auth onLogin={handleLogin} onLogout={handleLogout} onLocalMode={enterLocalMode} />
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-gray-100">
+      {localMode && !isAuthenticated && (
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-800 text-sm px-4 py-2 flex items-center justify-between gap-3 flex-wrap">
+          <span>本地模式：数据仅保存在本机浏览器，登录后可云端同步。</span>
+          <button
+            onClick={exitLocalMode}
+            className="px-3 py-1 bg-blue-500 text-white rounded-lg hover:bg-blue-600 text-xs"
+          >
+            去登录
+          </button>
+        </div>
+      )}
       {syncMessage && (
         <div className="fixed top-0 left-0 right-0 bg-blue-500 text-white text-center py-1.5 md:py-2 z-50 text-sm">
           {syncMessage}

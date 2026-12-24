@@ -5,6 +5,8 @@ import type { UserStats } from './types';
 import { markSynced as markSyncedState, isItemDirty, getDeletedIds, clearDeletedIds } from './utils/syncState';
 import type { DeletedIdsCategory } from './utils/syncState';
 import { shouldDropSyncedLocalOnlyRecord } from './utils/remoteDeletionSync';
+import { writeTombstones, fetchTombstones } from './utils/tombstones';
+import { filterByTombstones, type TombstoneMap } from './utils/tombstoneCore';
 
 interface SyncState {
   isOnline: boolean;
@@ -30,6 +32,28 @@ interface SyncData {
   summaryDocs?: any[];
   summaryIdeas?: any[];
   summaryLogs?: any[];
+}
+
+/** 用云端墓碑过滤全部 14 类记录列表（userStats 不受影响）。
+ *  删除优先于编辑：进了墓碑的记录，本地 dirty 残留也不再上传。 */
+function applyTombstones(data: SyncData, map: TombstoneMap): SyncData {
+  return {
+    ...data,
+    todos: filterByTombstones(data.todos, 'todos', map),
+    checkInProjects: filterByTombstones(data.checkInProjects, 'check_in_projects', map),
+    checkInRecords: filterByTombstones(data.checkInRecords, 'check_in_records', map),
+    timeRecords: filterByTombstones(data.timeRecords, 'time_records', map),
+    achievementLogs: filterByTombstones(data.achievementLogs, 'achievement_logs', map),
+    inspirations: filterByTombstones(data.inspirations, 'inspirations', map),
+    shopItems: filterByTombstones(data.shopItems, 'shop_items', map),
+    fdGoals: filterByTombstones(data.fdGoals || [], 'fd_goals', map),
+    fdTasks: filterByTombstones(data.fdTasks || [], 'fd_tasks', map),
+    fdHabits: filterByTombstones(data.fdHabits || [], 'fd_habits', map),
+    fdHabitLogs: filterByTombstones(data.fdHabitLogs || [], 'fd_habit_logs', map),
+    summaryDocs: filterByTombstones(data.summaryDocs || [], 'summary_docs', map),
+    summaryIdeas: filterByTombstones(data.summaryIdeas || [], 'summary_ideas', map),
+    summaryLogs: filterByTombstones(data.summaryLogs || [], 'summary_logs', map),
+  };
 }
 
 const LOCAL_STORAGE_KEY = 'work-status-app-data';
@@ -192,7 +216,9 @@ export function useSync(userId: string | null, options?: SyncOptions) {
 
     try {
       const syncStartTime = Date.now();
-      const localData = loadLocalData();
+      // 云端墓碑：先过滤其他设备已删除的记录，防止 dirty 残留被重新上传（"诈尸"）
+      const tombMap = await fetchTombstones(userId);
+      const localData = applyTombstones(loadLocalData(), tombMap);
 
       // ─── 处理本地删除 → 云端同步删除 ─────────────────────
       const CATEGORY_TO_TABLE: Record<DeletedIdsCategory, string> = {
@@ -216,6 +242,12 @@ export function useSync(userId: string | null, options?: SyncOptions) {
       for (const [category, ids] of Object.entries(deletedIds) as [DeletedIdsCategory, string[]][]) {
         if (ids.length > 0) {
           const tableName = CATEGORY_TO_TABLE[category];
+          // 先写云端墓碑，成功才物理删除；失败保留 deletedIds 下轮重试
+          const { error: tombError } = await writeTombstones(userId, tableName, ids);
+          if (tombError) {
+            console.error(`[Sync] Failed to write tombstones for ${category}:`, tombError.message);
+            continue;
+          }
           console.log(`[Sync] Deleting ${ids.length} ${category} from cloud (${tableName})`);
           const { error, deletedCount } = await deleteBatch(tableName, ids);
           if (error) {
@@ -227,7 +259,9 @@ export function useSync(userId: string | null, options?: SyncOptions) {
         }
       }
 
-      // 统计需要同步的记录数（增量同步）
+      // 统计需要同步的记录数（增量同步）。
+      // 必须覆盖全部 14 类：只算成就 7 类时，仅有 fd_*/summary_* 脏记录
+      // 会误走"只拉取"分支，导致这些改动迟迟不上传。
       const dirtyCounts = {
         todos: localData.todos.filter(t => isItemDirty(t)).length,
         checkInProjects: localData.checkInProjects.filter(p => isItemDirty(p)).length,
@@ -236,6 +270,13 @@ export function useSync(userId: string | null, options?: SyncOptions) {
         achievementLogs: localData.achievementLogs.filter(l => isItemDirty(l)).length,
         inspirations: localData.inspirations.filter(i => isItemDirty(i)).length,
         shopItems: localData.shopItems.filter(s => isItemDirty(s)).length,
+        fdGoals: (localData.fdGoals || []).filter(t => isItemDirty(t)).length,
+        fdTasks: (localData.fdTasks || []).filter(t => isItemDirty(t)).length,
+        fdHabits: (localData.fdHabits || []).filter(t => isItemDirty(t)).length,
+        fdHabitLogs: (localData.fdHabitLogs || []).filter(t => isItemDirty(t)).length,
+        summaryDocs: (localData.summaryDocs || []).filter(t => isItemDirty(t)).length,
+        summaryIdeas: (localData.summaryIdeas || []).filter(t => isItemDirty(t)).length,
+        summaryLogs: (localData.summaryLogs || []).filter(t => isItemDirty(t)).length,
       };
       const totalDirty = Object.values(dirtyCounts).reduce((a, b) => a + b, 0);
       console.log('[Sync] Incremental sync:', { totalDirty, ...dirtyCounts, deletedFromCloud: totalDeletedFromCloud });
@@ -275,9 +316,10 @@ export function useSync(userId: string | null, options?: SyncOptions) {
           summaryLogs: mergeData(localData.summaryLogs || [], remoteData.summaryLogs || [], syncedAtStr, false, true),
         };
 
-        saveLocalData(mergedData);
+        const cleanData = applyTombstones(mergedData, tombMap);
+        saveLocalData(cleanData);
         if (options?.onDataFetched) {
-          options.onDataFetched(mergedData);
+          options.onDataFetched(cleanData);
         }
 
         const syncDuration = ((Date.now() - syncStartTime) / 1000).toFixed(1);
@@ -289,7 +331,7 @@ export function useSync(userId: string | null, options?: SyncOptions) {
           syncMessage: `已拉取云端最新数据，耗时 ${syncDuration} 秒`,
           lastSync: syncedAtStr
         }));
-        return mergedData;
+        return cleanData;
       }
 
       const { success, errors, stats, syncedData } = await syncAll(userId, localData);
@@ -322,12 +364,13 @@ export function useSync(userId: string | null, options?: SyncOptions) {
           summaryLogs: mergeData(syncedData.summaryLogs || [], remoteData.summaryLogs || [], syncedAtStr, true, true),
         };
 
-        saveLocalData(mergedData);
+        const cleanData = applyTombstones(mergedData, tombMap);
+        saveLocalData(cleanData);
 
         // ✅ 更新 React state，让从云端下载的其他设备数据能显示在 UI 中
         //    防止下次 syncOnChange 用旧 state 覆盖 localStorage
         if (options?.onDataFetched) {
-          options.onDataFetched(mergedData);
+          options.onDataFetched(cleanData);
         }
 
         const syncDuration = ((Date.now() - syncStartTime) / 1000).toFixed(1);
@@ -343,7 +386,7 @@ export function useSync(userId: string | null, options?: SyncOptions) {
           lastSync: syncedAtStr
         }));
 
-        return mergedData;
+        return cleanData;
       } else {
         isSyncingRef.current = false;
         setSyncState(prev => ({
@@ -376,8 +419,10 @@ export function useSync(userId: string | null, options?: SyncOptions) {
     try {
       const { data, success, errors } = await fetchAll(userId);
       if (success && data) {
+        // 云端墓碑：过滤其他设备已删除的记录（含本地 dirty 残留）
+        const tombMap = await fetchTombstones(userId);
         // 先加载本地数据，保留 is_dirty 的记录
-        const localData = loadLocalData();
+        const localData = applyTombstones(loadLocalData(), tombMap);
         const timeRecords: TimeRecord[] = data.timeRecords || [];
         const todos: Todo[] = data.todos || [];
 
@@ -415,12 +460,14 @@ export function useSync(userId: string | null, options?: SyncOptions) {
           summaryLogs: mergeData(localData.summaryLogs || [], data.summaryLogs || [], syncedAt, false, true),
         };
 
+        // 墓碑再过滤一遍：云端尚未物理删除的残留记录也不复活
+        const cleanData = applyTombstones(mergedData, tombMap);
         // 保存到 localStorage
-        saveLocalData(mergedData);
+        saveLocalData(cleanData);
 
         // ✅ 回调更新 React state（关键修复）
         if (options?.onDataFetched) {
-          options.onDataFetched(mergedData);
+          options.onDataFetched(cleanData);
         }
 
         // ✅ 给「从云端下载」可见反馈：统计云端记录数 + 更新最后同步时间
@@ -442,7 +489,7 @@ export function useSync(userId: string | null, options?: SyncOptions) {
           lastSync: syncedAt
         }));
 
-        return mergedData;
+        return cleanData;
       }
       // ✅ 修复：下载失败必须有可见反馈，不能静默（否则按钮看起来「没反应」）
       console.error('[Sync] fetchFromCloud fetchAll failed:', errors);

@@ -7,6 +7,8 @@ import type { DeletedIdsCategory } from '../utils/syncState';
 import { shouldDropSyncedLocalOnlyRecord } from '../utils/remoteDeletionSync';
 import { loadSyncSettings, saveSyncSettings } from '../utils/syncSettings';
 import type { AutoSyncSettings } from '../utils/syncSettings';
+import { writeTombstones, fetchTombstones } from '../utils/tombstones';
+import { filterByTombstones, type TombstoneMap } from '../utils/tombstoneCore';
 
 interface SyncState {
   isOnline: boolean;
@@ -25,6 +27,21 @@ interface SyncData {
   inspirations: Inspiration[];
   shopItems: ShopItem[];
   userStats: Partial<UserStats>;
+}
+
+/** 用云端墓碑过滤七类记录列表（userStats 不受影响）。
+ *  删除优先于编辑：进了墓碑的记录，本地 dirty 残留也不再上传。 */
+function applyTombstones(data: SyncData, map: TombstoneMap): SyncData {
+  return {
+    todos: filterByTombstones(data.todos, 'todos', map),
+    checkInProjects: filterByTombstones(data.checkInProjects, 'check_in_projects', map),
+    checkInRecords: filterByTombstones(data.checkInRecords, 'check_in_records', map),
+    timeRecords: filterByTombstones(data.timeRecords, 'time_records', map),
+    achievementLogs: filterByTombstones(data.achievementLogs, 'achievement_logs', map),
+    inspirations: filterByTombstones(data.inspirations, 'inspirations', map),
+    shopItems: filterByTombstones(data.shopItems, 'shop_items', map),
+    userStats: data.userStats,
+  };
 }
 
 const LOCAL_STORAGE_KEY = 'work-status-app-data';
@@ -226,7 +243,9 @@ export function useSync(userId: string | null, options?: SyncOptions) {
 
     try {
       const syncStartTime = Date.now();
-      const localData = loadLocalData();
+      // 云端墓碑：先过滤其他设备已删除的记录，防止 dirty 残留被重新上传（"诈尸"）
+      const tombMap = await fetchTombstones(userId);
+      const localData = applyTombstones(loadLocalData(), tombMap);
 
       // ─── 处理本地删除 → 云端同步删除 ─────────────────────
       const CATEGORY_TO_TABLE: Record<DeletedIdsCategory, string> = {
@@ -243,6 +262,12 @@ export function useSync(userId: string | null, options?: SyncOptions) {
       for (const [category, ids] of Object.entries(deletedIds) as [DeletedIdsCategory, string[]][]) {
         if (ids.length > 0) {
           const tableName = CATEGORY_TO_TABLE[category];
+          // 先写云端墓碑，成功才物理删除；失败保留 deletedIds 下轮重试
+          const { error: tombError } = await writeTombstones(userId, tableName, ids);
+          if (tombError) {
+            console.error(`[Sync] Failed to write tombstones for ${category}:`, tombError.message);
+            continue;
+          }
           console.log(`[Sync] Deleting ${ids.length} ${category} from cloud (${tableName})`);
           const { error, deletedCount } = await deleteBatch(tableName, ids);
           if (error) {
@@ -307,11 +332,12 @@ export function useSync(userId: string | null, options?: SyncOptions) {
           userStats: { ...localData.userStats, ...remoteData.userStats }
         };
 
-        saveLocalData(mergedData);
-        optionsRef.current?.onDataFetched?.(mergedData);
+        const cleanData = applyTombstones(mergedData, tombMap);
+        saveLocalData(cleanData);
+        optionsRef.current?.onDataFetched?.(cleanData);
 
         const syncDuration = ((Date.now() - syncStartTime) / 1000).toFixed(1);
-        return finishSuccess(mergedData, `已拉取云端最新数据，耗时 ${syncDuration} 秒`);
+        return finishSuccess(cleanData, `已拉取云端最新数据，耗时 ${syncDuration} 秒`);
       }
 
       const { success, errors, syncedData } = await syncAll(userId, localData);
@@ -339,17 +365,18 @@ export function useSync(userId: string | null, options?: SyncOptions) {
         userStats: { ...syncedData.userStats, ...remoteData.userStats }
       };
 
-      saveLocalData(mergedData);
+      const cleanData = applyTombstones(mergedData, tombMap);
+      saveLocalData(cleanData);
 
       // ✅ 更新 React state，让从云端下载的其他设备数据能显示在 UI 中
       //    防止下次 syncOnChange 用旧 state 覆盖 localStorage
-      optionsRef.current?.onDataFetched?.(mergedData);
+      optionsRef.current?.onDataFetched?.(cleanData);
 
       const syncDuration = ((Date.now() - syncStartTime) / 1000).toFixed(1);
       const parts: string[] = [];
       if (totalDirty > 0) parts.push(`共同步 ${totalDirty} 条记录`);
       if (totalDeletedFromCloud > 0) parts.push(`清理 ${totalDeletedFromCloud} 条已删除记录`);
-      return finishSuccess(mergedData, `同步成功${parts.length > 0 ? '，' + parts.join('，') : ''}，耗时 ${syncDuration} 秒`);
+      return finishSuccess(cleanData, `同步成功${parts.length > 0 ? '，' + parts.join('，') : ''}，耗时 ${syncDuration} 秒`);
     } catch (error) {
       console.error('[Sync] performSync error:', error);
       return fail(`同步失败: ${(error as Error).message}`);
@@ -416,8 +443,10 @@ export function useSync(userId: string | null, options?: SyncOptions) {
       try {
         const { data, success } = await fetchAll(userId);
         if (success && data) {
+          // 云端墓碑：过滤其他设备已删除的记录（含本地 dirty 残留）
+          const tombMap = await fetchTombstones(userId);
           // 先加载本地数据，保留 is_dirty 的记录
-          const localData = loadLocalData();
+          const localData = applyTombstones(loadLocalData(), tombMap);
           const timeRecords: TimeRecord[] = data.timeRecords || [];
           const todos: Todo[] = data.todos || [];
 
@@ -448,14 +477,16 @@ export function useSync(userId: string | null, options?: SyncOptions) {
             userStats: { ...localData.userStats, ...data.userStats }
           };
 
+          // 墓碑再过滤一遍：云端尚未物理删除的残留记录也不复活
+          const cleanData = applyTombstones(mergedData, tombMap);
           // 保存到 localStorage
-          saveLocalData(mergedData);
-          latestDataRef.current = mergedData;
+          saveLocalData(cleanData);
+          latestDataRef.current = cleanData;
 
           // ✅ 回调更新 React state（关键修复）
-          optionsRef.current?.onDataFetched?.(mergedData);
+          optionsRef.current?.onDataFetched?.(cleanData);
 
-          return mergedData;
+          return cleanData;
         }
       } catch (error) {
         console.error('[Sync] fetchFromCloud error:', error);

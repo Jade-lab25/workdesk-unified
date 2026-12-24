@@ -146,3 +146,35 @@ button { font-family: inherit; cursor: pointer; }
 .icp-footer { margin-top: 36px; text-align: center; font-size: 12px; }
 .icp-footer a { color: var(--text-3); text-decoration: none; }
 .icp-footer a:hover { color: var(--text-2); }
+
+/* ── 统一工作台外壳：顶部页签 + iframe 保活 ── */
+html, body, #root { height: 100%; }
+.shell { display: flex; flex-direction: column; height: 100vh; }
+.shell-top {
+  display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 10px 20px; background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+.shell-brand { font-weight: 700; font-size: 15px; white-space: nowrap; }
+.shell-tabs { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+.tab {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 10px;
+  border: 1px solid transparent; background: transparent;
+  color: var(--text-2); font-size: 13.5px; font-family: inherit; cursor: pointer;
+}
+.tab:hover { background: var(--bg); color: var(--text); }
+.tab.active { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+.shell-right { display: flex; align-items: center; gap: 10px; }
+.shell-body { flex: 1; position: relative; min-height: 0; }
+.shell-overview { height: 100%; overflow-y: auto; }
+.module-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }
+/* 入口卡片改为 button 后保持原观感 */
+.entry-btn { font: inherit; color: inherit; text-align: left; cursor: pointer; }
+
+@media (max-width: 640px) {
+  .shell-top { padding: 8px 12px; gap: 8px; }
+  .shell-brand { display: none; }
+  .tab { padding: 6px 10px; font-size: 12.5px; }
+  .shell-right .acct { display: none; }
+}
