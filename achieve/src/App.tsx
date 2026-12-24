@@ -59,6 +59,7 @@ function App() {
     addManualTimeRecords,
     startTimer,
     endTimer,
+    startExternalTimer,
     addInspiration,
     deleteInspiration,
     updateInspiration,
@@ -120,7 +121,32 @@ function App() {
     checkAuth();
   }, [fetchFromCloud]);
 
-  // ✅ 当 state 变化时保存到本地；已登录且开启自动同步时，
+  // 二期外部计时消费：外壳收到 FocusDesk ▶ 后先写 sessionStorage 交接键（带时间戳）再切页签。
+  // 已挂载 → 收 'wb-timer-tick' 信号即消费；未挂载 → 本 effect 挂载时消费。单一真源是键本身，
+  // 消息只作「现在消费」的触发，两条路径不会重复起计时；超过 30 秒的陈旧请求丢弃。
+  useEffect(() => {
+    const consume = () => {
+      let raw: string | null = null;
+      try { raw = sessionStorage.getItem('wb-timer-pending'); } catch { return; }
+      if (!raw) return;
+      try { sessionStorage.removeItem('wb-timer-pending'); } catch { /* ignore */ }
+      try {
+        const req = JSON.parse(raw) as { sourceId?: string; title?: string; ts?: number };
+        if (!req?.sourceId || !req?.title) return;
+        if (req.ts && Date.now() - req.ts > 30000) return;
+        startExternalTimer(String(req.sourceId), String(req.title));
+      } catch { /* 坏载荷丢弃 */ }
+    };
+    const onMsg = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      if (e.data && (e.data as { type?: string }).type === 'wb-timer-tick') consume();
+    };
+    window.addEventListener('message', onMsg);
+    consume();
+    return () => window.removeEventListener('message', onMsg);
+  }, [startExternalTimer]);
+
+  // 当 state 变化时保存到本地；已登录且开启自动同步时，
   //    由 syncOnChange 内部安排 30 秒防抖自动上传（另可随时手动点同步按钮）
   useEffect(() => {
     syncOnChange(userId, state);

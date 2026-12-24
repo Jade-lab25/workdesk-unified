@@ -70,6 +70,10 @@ export interface TimeRecord extends Syncable {
   createdAt: string;
   todoId: string | null;
   startTimestamp: number;
+  // 外部发起计时（二期链路）：source='focusdesk' 表示从目标系统任务卡 ▶ 发起，
+  // sourceId 为目标系统任务 id。云端对应已迁移的 source/source_id 列。
+  source?: string | null;
+  sourceId?: string | null;
 }
 
 export interface AchievementLog extends Syncable {

@@ -329,7 +329,7 @@ export function TimeRecorder({ records, selectedDate, onSelectDate, onStartTimer
             <div className="mt-4 text-center p-3 bg-red-50 rounded-lg border border-red-100">
               <p className="text-sm text-gray-600 flex items-center justify-center gap-2">
                 <Clock className="w-4 h-4 text-red-500" />
-                正在记录: {currentRecording.content}
+                正在记录: {currentRecording.content}{currentRecording.source === 'focusdesk' ? '（来自目标系统）' : ''}
               </p>
               <p className="text-2xl font-bold text-red-600 mt-2">
                 {formatDuration(

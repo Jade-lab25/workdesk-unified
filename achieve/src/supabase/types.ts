@@ -50,6 +50,8 @@ export interface TimeRecord {
   note: string;
   created_at: string;
   synced_at: string | null;
+  source?: string | null;
+  source_id?: string | null;
 }
 
 export interface AchievementLog {

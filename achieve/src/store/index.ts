@@ -431,6 +431,29 @@ export function useAppState() {
     });
   }, []);
 
+  // 二期外部计时通道：FocusDesk 任务卡 ▶ → 外壳 sessionStorage 交接 → 本应用消费。
+  // 规则：已有未结束记录时不重复发起（同任务返回现有 id，异任务返回 null 由调用方提示）；
+  // 不产生成就值（时间记录本就不进结算，红线不变）。source/sourceId 落云已迁移的两列。
+  const startExternalTimer = useCallback((sourceId: string, title: string): string | null => {
+    const open = state.timeRecords.find(r => !r.endTime);
+    if (open) return open.sourceId === sourceId ? open.id : null;
+    const now = new Date();
+    const record: TimeRecord = markDirty({
+      id: Date.now().toString(),
+      startTime: now.toISOString(),
+      endTime: '',
+      content: title,
+      note: '',
+      createdAt: now.toISOString(),
+      todoId: null,
+      startTimestamp: now.getTime(),
+      source: 'focusdesk',
+      sourceId,
+    });
+    setState(prev => ({ ...prev, timeRecords: [record, ...prev.timeRecords] }));
+    return record.id;
+  }, [state.timeRecords]);
+
   const addInspiration = useCallback((content: string) => {
     const now = new Date().toISOString();
     const inspiration: Inspiration = markDirty({
@@ -758,6 +781,7 @@ export function useAppState() {
     updateTimeRecordNote,
     startTimer,
     endTimer,
+    startExternalTimer,
     addInspiration,
     deleteInspiration,
     updateInspiration,

@@ -167,6 +167,28 @@ export default function App() {
     } catch { /* ignore */ }
   }, [mode, user]);
 
+  // 二期外部计时转发：FocusDesk iframe 收到 ▶ 点击后向外壳 postMessage；
+  // 外壳写交接键（单一真源，防 iframe 未挂载丢消息）→ 切「成就」页签 → 信号已挂载的 iframe 立即消费。
+  useEffect(() => {
+    const onTimerReq = (e: MessageEvent) => {
+      if (e.origin !== window.location.origin) return;
+      const d = e.data as { type?: string; sourceId?: string; title?: string };
+      if (!d || d.type !== 'wb-request-timer' || !d.sourceId || !d.title) return;
+      try {
+        sessionStorage.setItem('wb-timer-pending', JSON.stringify({ source: 'focusdesk', sourceId: d.sourceId, title: d.title, ts: Date.now() }));
+      } catch { /* ignore */ }
+      switchTab('achieve');
+      // 稍候一拍再发信号：切页签触发的渲染落定后，已挂载 iframe 走消息路径，未挂载的由其挂载时兜底消费
+      setTimeout(() => {
+        const f = document.querySelector('iframe[data-tab="achieve"]') as HTMLIFrameElement | null;
+        try { f?.contentWindow?.postMessage({ type: 'wb-timer-tick' }, window.location.origin); } catch { /* ignore */ }
+      }, 150);
+    };
+    window.addEventListener('message', onTimerReq);
+    return () => window.removeEventListener('message', onTimerReq);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // 登录后本地为空时自动拉取一次云端（只下载不上传，不改变手动同步语义）。
   // 换设备/换浏览器打开工作台不用先手点"同步"才能看到数据。
   const autoFetchedRef = useRef<string | null>(null);
@@ -306,6 +328,7 @@ export default function App() {
             key={`${t.key}-${authEpoch}`}
             src={t.href}
             title={t.full}
+            data-tab={t.key}
             className="module-frame"
             style={{ display: activeTab === t.key ? '' : 'none' }}
           />

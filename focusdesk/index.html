@@ -585,7 +585,7 @@ html.wb-embedded .nav-back-fab{display:none!important}
   </nav>
   <div data-page-node-id="2QAn4PC3r5Z0xPNMxHNPlu" class="sidebar-foot">
     <div data-page-node-id="UzntEMa3OvWXemRvGcuDCI" class="sync"><span data-page-node-id="xYKB5q1fvN8xlcI2ywpWo3" class="dot" id="syncDot"></span><span data-page-node-id="k2pRoEC7dOdxsEmPmFFhMb" id="syncText"><!--pnid:2sFedD5zwEerHeNNxb3KHj-->已同步</span></div>
-    <div data-page-node-id="KfHfNBsyB9PP824MMftXTB"><!--pnid:yRn7DHwbav5Qdgg5rBeXJN-->数据云端同步 · 离线自动缓存 · <strong data-page-node-id="gZn7ug6Cn8IbuQOzJqEq8r" style="color:var(--primary)"><!--pnid:uroGULbiaIK5cQPnWR1zEg-->v38</strong></div>
+    <div data-page-node-id="KfHfNBsyB9PP824MMftXTB"><!--pnid:yRn7DHwbav5Qdgg5rBeXJN-->数据云端同步 · 离线自动缓存 · <strong data-page-node-id="gZn7ug6Cn8IbuQOzJqEq8r" style="color:var(--primary)"><!--pnid:uroGULbiaIK5cQPnWR1zEg-->v39</strong></div>
   </div>
 </aside>
 <div data-page-node-id="34eDu4v4ynBInUhzmZxING" class="sidebar-mask" id="sidebarMask"></div>
@@ -2157,6 +2157,10 @@ function renderTodayItemHTML(it, isFocused){
   if(r.type===TYPE_TASK && r.status!==ST_DOING){
     h += '<button class="btn btn-sm btn-ghost" data-act="start" data-id="'+r.id+'">开始</button>';
   }
+  // v39：嵌在统一工作台里的任务卡提供 ▶（postMessage 给外壳转发到成就计时）；独立打开无计时承接方，不显示
+  if(r.type===TYPE_TASK && window.top!==window.self){
+    h += '<button class="btn btn-sm btn-icon" data-act="timer" data-id="'+r.id+'" title="到成就系统开始计时" aria-label="到成就系统开始计时">▶</button>';
+  }
   h += '</div>';
   return h;
 }
@@ -2374,6 +2378,19 @@ function bindTodayEvents(c){
       var id = b.getAttribute('data-id');
       var r = State.records.find(function(x){return x.id===id;});
       if(r){ r.status=ST_DOING; updateRecord(r).then(function(){ renderAll(); toast('已开始'); }); }
+    });
+  });
+  // v39：▶ 发起外部计时——只投递请求给外壳（同源 postMessage），任务状态不变、成就值无关
+  c.querySelectorAll('[data-act="timer"]').forEach(function(b){
+    b.addEventListener('click', function(e){
+      e.stopPropagation();
+      var id = b.getAttribute('data-id');
+      var r = State.records.find(function(x){return x.id===id;});
+      if(!r) return;
+      try {
+        window.parent.postMessage({ type:'wb-request-timer', sourceId:r.id, title:r.title }, location.origin);
+        toast('已发起计时');
+      } catch(err){ toast('发起计时失败', true); }
     });
   });
   // 拆解子任务打卡：标记完成并回写目标进度
