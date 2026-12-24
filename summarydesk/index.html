@@ -1276,15 +1276,27 @@ var Store = (function () {
 
     if (!state().sdk) {
       if (state().connecting) { txt.textContent = "连接中…"; }
+      else if (window.WB_Cloud && WB_Cloud.enabled && !WB_Cloud.isCloud()) {
+        // 未登录≠网络故障：如实提示「未登录」，动作按钮给「登录」（原来误导成网络/配置问题）
+        pill.classList.add("warn");
+        txt.textContent = state().pending ? ("未登录 · " + state().pending + " 项待同步") : "未登录 · 本机保存";
+        act.hidden = false; act.textContent = "登录"; act.onclick = function () { login(); };
+        noticeHtml = '<div class="notice"><span class="ic">🔒</span><div>' +
+          '<b>未登录，数据只保存在本机</b>：你的修改已安全保存在本机' +
+          (state().pending ? ('（<b>' + state().pending + ' 项</b>待同步）') : "") +
+          '，登录后会自动同步到云端。</div>' +
+          '<button type="button" data-act="login">登录并同步</button></div>';
+        if (foot) foot.textContent = "未登录 · 本地已保存";
+      }
       else {
         pill.classList.add("err"); txt.textContent = "本地模式";
         act.hidden = false; act.textContent = "重试"; act.onclick = function () { retry(); };
         noticeHtml = '<div class="notice"><span class="ic">💾</span><div>' +
-          '<b>当前为本地模式</b>：未检测到云端连接（可能是网络或配置问题），' +
-          '所有改动保存在本机浏览器，不会同步到云端。可点击重试重新连接。</div>' +
-          '<button type="button" data-act="retry">重试连接</button></div>';
+          '<b>当前为本地模式</b>：云端组件未加载（离线或脚本加载失败），' +
+          '所有改动保存在本机浏览器，不会同步到云端。可点击重试。</div>' +
+          '<button type="button" data-act="retry">重试</button></div>';
+        if (foot) foot.textContent = "本地存储 · 未连接";
       }
-      if (foot) foot.textContent = "本地存储 · 未连接";
     } else if (state().anon) {
       pill.classList.add("warn");
       txt.textContent = state().pending ? ("未登录 · " + state().pending + " 项待同步") : "未登录 · 只读";
@@ -3795,6 +3807,12 @@ var App = (function () {
   /* ---------- 登录 / 注册 / 退出 ---------- */
   function showAuth(){ var m = document.getElementById('authMask'); if(m) m.style.display = 'flex'; }
   function hideAuth(){ var m = document.getElementById('authMask'); if(m) m.style.display = 'none'; }
+  // 嵌在统一工作台外壳且外壳已选「本地模式」→ 静默进入本地模式，不再弹登录窗（独立打开不受影响）
+  function shellLocalMode(){ try{ return window.top!==window.self && localStorage.getItem('workdesk-local-mode')==='1'; }catch(e){ return false; } }
+  function enterLocalSilent(){
+    localMode = true; currentUser = null; hideAuth(); setUserUi();
+    authedCallbacks.forEach(function(fn){ try{ fn(null); }catch(e){} });
+  }
   function authMsg(text, isErr){
     var el = document.getElementById('authMsg'); if(!el) return;
     el.textContent = text; el.className = 'auth-msg ' + (isErr ? 'err' : 'ok'); el.style.display = 'block';
@@ -3816,8 +3834,11 @@ var App = (function () {
     supabase.auth.getSession().then(function(res){
       var session = res.data && res.data.session;
       if(session && session.user){ onAuthed(session.user); }
+      else if(shellLocalMode()){ enterLocalSilent(); }
       else { showAuth(); authedCallbacks.forEach(function(fn){ fn(null); }); }
-    }).catch(function(){ showAuth(); authedCallbacks.forEach(function(fn){ fn(null); }); });
+    }).catch(function(){
+      if(shellLocalMode()){ enterLocalSilent(); return; }
+      showAuth(); authedCallbacks.forEach(function(fn){ fn(null); }); });
   }
 
   function bindAuthUI(){

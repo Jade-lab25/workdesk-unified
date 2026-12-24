@@ -585,7 +585,7 @@ html.wb-embedded .nav-back-fab{display:none!important}
   </nav>
   <div data-page-node-id="2QAn4PC3r5Z0xPNMxHNPlu" class="sidebar-foot">
     <div data-page-node-id="UzntEMa3OvWXemRvGcuDCI" class="sync"><span data-page-node-id="xYKB5q1fvN8xlcI2ywpWo3" class="dot" id="syncDot"></span><span data-page-node-id="k2pRoEC7dOdxsEmPmFFhMb" id="syncText"><!--pnid:2sFedD5zwEerHeNNxb3KHj-->已同步</span></div>
-    <div data-page-node-id="KfHfNBsyB9PP824MMftXTB"><!--pnid:yRn7DHwbav5Qdgg5rBeXJN-->数据云端同步 · 离线自动缓存 · <strong data-page-node-id="gZn7ug6Cn8IbuQOzJqEq8r" style="color:var(--primary)"><!--pnid:uroGULbiaIK5cQPnWR1zEg-->v37</strong></div>
+    <div data-page-node-id="KfHfNBsyB9PP824MMftXTB"><!--pnid:yRn7DHwbav5Qdgg5rBeXJN-->数据云端同步 · 离线自动缓存 · <strong data-page-node-id="gZn7ug6Cn8IbuQOzJqEq8r" style="color:var(--primary)"><!--pnid:uroGULbiaIK5cQPnWR1zEg-->v38</strong></div>
   </div>
 </aside>
 <div data-page-node-id="34eDu4v4ynBInUhzmZxING" class="sidebar-mask" id="sidebarMask"></div>
@@ -4166,17 +4166,28 @@ function renderAll(){
   reconcileChallenges();       // v36：到期挑战自动结算归档（幂等，多端一致）
   updateBadges(); updateTopbarStats(); renderView();
 }
-// 顶部常驻「今日已完成 X · 还有 Y 项未完成」；口径与「范围内已完成」一致
+// 顶部常驻「今日已完成 X · 还有 Y 项未完成」
+// v38：待办数改为与「今天要处理」列表/侧栏 badge 同一口径（单一来源 todayPendingCount，修 10 vs 16 数字对不上）
+function todayPendingCount(){
+  var n = State.records.filter(function(r){
+    return r.type===TYPE_TASK && !isRecordHidden(r) && r.status!==ST_DONE && r.status!==ST_ARCHIVE && (isOverdue(r) || isToday(r) || r.status===ST_DOING);
+  }).length;
+  State.records.filter(function(r){return r.type===TYPE_GOAL && r.status!==ST_ARCHIVE && r.status!==ST_DONE && !isRecordHidden(r);}).forEach(function(g){
+    (g.subtasks||[]).forEach(function(s){
+      var leaves = (s.children && s.children.length) ? s.children : [s];
+      leaves.forEach(function(ch){ if(!ch.done) n++; });
+    });
+  });
+  return n;
+}
 function computeTodayStats(){
   var today = todayISO();
-  var done = 0, todo = 0;
+  var done = 0;
   State.records.forEach(function(r){
     if(r.type!==TYPE_TASK) return;
     if(isRecordHidden(r)) return;
     if(isCompletedOrArchived(r)){
       if(r.completedAt && r.completedAt.slice(0,10)===today) done++;
-    } else if(isActiveTask(r) && (isOverdue(r) || isToday(r))){
-      todo++;
     }
   });
   collectGoalSubtaskLeaves().forEach(function(node){
@@ -4184,12 +4195,9 @@ function computeTodayStats(){
     if(status===ST_DONE){
       var w = wrapSubtaskNode(node);
       if(w.completedAt && w.completedAt.slice(0,10)===today) done++;
-    } else if(status!==ST_ARCHIVE){
-      var dueToday = s.dueDate && daysBetween(today, s.dueDate)===0;
-      if(subtaskLeafOverdue(s) || dueToday) todo++;
     }
   });
-  return { done: done, todo: todo };
+  return { done: done, todo: todayPendingCount() };
 }
 function updateTopbarStats(){
   var st = computeTodayStats();
@@ -4200,18 +4208,8 @@ function updateBadges(){
   // v27 修复：今天要处理 badge 对齐 renderToday items 数量——
   //   主任务(任务类型)：未完成 + (overdue/today/doing)；
   //   子任务叶子：所有未完成（无论 dueDate）。
-  // 旧逻辑只算"主任务 overdue+today + 子任务 diff<=0"，漏掉进行中主任务与无 dueDate/远期子任务，与"今天要处理"页面对不上。
-  var todayTotal = State.records.filter(function(r){
-    return r.type===TYPE_TASK && !isRecordHidden(r) && r.status!==ST_DONE && r.status!==ST_ARCHIVE && (isOverdue(r) || isToday(r) || r.status===ST_DOING);
-  }).length;
-  State.records.filter(function(r){return r.type===TYPE_GOAL && r.status!==ST_ARCHIVE && r.status!==ST_DONE && !isRecordHidden(r);}).forEach(function(g){
-    (g.subtasks||[]).forEach(function(s){
-      var leaves = (s.children && s.children.length) ? s.children : [s];
-      leaves.forEach(function(ch){
-        if(!ch.done) todayTotal++;
-      });
-    });
-  });
+  // v38：口径抽为 todayPendingCount() 单一来源，顶栏统计共用。
+  var todayTotal = todayPendingCount();
   var pendingInbox = State.records.filter(function(r){return !isRecordHidden(r) && ((r.type===TYPE_TASK&&r.status===ST_TODO)||(r.type===TYPE_IDEA&&r.status===ST_IDEA));}).length;
   ['badge-today','mb-today'].forEach(function(id){
     var el = document.getElementById(id);
@@ -5050,6 +5048,12 @@ function bindCalendarEvents(c){
   /* ---------- 登录 / 注册 / 退出 ---------- */
   function showAuth(){ var m = document.getElementById('authMask'); if(m) m.style.display = 'flex'; }
   function hideAuth(){ var m = document.getElementById('authMask'); if(m) m.style.display = 'none'; }
+  // v38：嵌在统一工作台外壳且外壳已选「本地模式」→ 静默进入本地模式，不再弹登录窗（独立打开不受影响）
+  function shellLocalMode(){ try{ return window.top!==window.self && localStorage.getItem('workdesk-local-mode')==='1'; }catch(e){ return false; } }
+  function enterLocalSilent(){
+    localMode = true; currentUser = null; hideAuth();
+    authedCallbacks.forEach(function(fn){ try{ fn(null); }catch(e){} });
+  }
   function authMsg(text, isErr){
     var el = document.getElementById('authMsg'); if(!el) return;
     el.textContent = text; el.className = 'auth-msg ' + (isErr ? 'err' : 'ok'); el.style.display = 'block';
@@ -5067,8 +5071,11 @@ function bindCalendarEvents(c){
     supabase.auth.getSession().then(function(res){
       var session = res.data && res.data.session;
       if(session && session.user){ onAuthed(session.user); }
+      else if(shellLocalMode()){ enterLocalSilent(); }
       else { showAuth(); authedCallbacks.forEach(function(fn){ fn(null); }); }
-    }).catch(function(){ showAuth(); authedCallbacks.forEach(function(fn){ fn(null); }); });
+    }).catch(function(){
+      if(shellLocalMode()){ enterLocalSilent(); return; }
+      showAuth(); authedCallbacks.forEach(function(fn){ fn(null); }); });
   }
 
   function bindAuthUI(){
