@@ -7,20 +7,40 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const dist = path.join(root, 'dist');
-const run = (cmd, cwd) => {
+const run = (cmd, cwd, extraEnv) => {
   console.log(`> [assemble] ${cmd} (cwd: ${path.relative(root, cwd) || '.'})`);
-  execSync(cmd, { cwd, stdio: 'inherit', shell: true });
+  execSync(cmd, { cwd, stdio: 'inherit', shell: true, env: extraEnv ? { ...process.env, ...extraEnv } : process.env });
 };
+
+// 0. Supabase 配置：achieve/ 目录没有自己的 .env，vite 只读 cwd 下的 .env，
+//    不注入会回退占位 URL（your-project.supabase.co）→ 登录后 "Failed to fetch"。
+//    通过进程环境变量传给 achieve 的 vite 构建（VITE_* 前缀会被 import.meta.env 采纳）。
+const sbEnv = loadEnv();
+const achieveEnv = sbEnv.VITE_SUPABASE_URL && sbEnv.VITE_SUPABASE_ANON_KEY
+  ? { VITE_SUPABASE_URL: sbEnv.VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY: sbEnv.VITE_SUPABASE_ANON_KEY }
+  : undefined;
 
 // 1. 构建导航页（输出到 dist/）
 run('npm run build:portal', root);
 
 // 2. 构建 Achievement（副本，base=/achieve/）
-run('npm ci && npm run build', path.join(root, 'achieve'));
+run('npm ci && npm run build', path.join(root, 'achieve'), achieveEnv);
 
 // 3. 组装：把三个 app 放进 dist 对应子路径
 fs.mkdirSync(path.join(dist, 'achieve'), { recursive: true });
 fs.cpSync(path.join(root, 'achieve', 'dist'), path.join(dist, 'achieve'), { recursive: true });
+
+// 3.1 断言：achieve 产物必须含真实 Supabase URL（防占位符静默回归）
+if (sbEnv.VITE_SUPABASE_URL) {
+  const assetsDir = path.join(dist, 'achieve', 'assets');
+  const jsFiles = fs.readdirSync(assetsDir).filter((f) => f.endsWith('.js'));
+  const injected = jsFiles.some((f) => fs.readFileSync(path.join(assetsDir, f), 'utf8').includes(sbEnv.VITE_SUPABASE_URL));
+  if (!injected) {
+    console.error('[assemble] ❌ achieve 产物未包含 Supabase URL，环境变量注入失败（检查 achieve 构建 env 传递）');
+    process.exit(1);
+  }
+  console.log('[assemble] achieve 产物 Supabase URL 注入校验通过');
+}
 
 fs.mkdirSync(path.join(dist, 'focusdesk'), { recursive: true });
 fs.cpSync(path.join(root, 'focusdesk', 'index.html'), path.join(dist, 'focusdesk', 'index.html'));

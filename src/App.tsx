@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Trophy, Target, FileText, Upload, Download, LogOut,
   Wifi, WifiOff, RefreshCw, Mail, Lock, UserPlus, LogIn, HardDrive, LayoutGrid,
@@ -51,17 +51,39 @@ export default function App() {
   const [checking, setChecking] = useState(true);
   const [activeTab, setActiveTab] = useState<TabKey>(loadInitialTab);
   const [visited, setVisited] = useState<Set<TabKey>>(() => new Set<TabKey>(['overview', loadInitialTab()]));
-  // 登录态变化时重挂已加载的 iframe，让子应用重新读取会话
+  // 登录态变化时重挂已加载的 iframe，让子应用重新读取会话。
+  // 只在用户 ID 真正变化时重挂：四个 Supabase 客户端共享同一存储键，
+  // 令牌刷新/跨文档同步会反复发 SIGNED_IN，无条件重挂会形成
+  // 「重挂 → 新客户端初始化 → 触发事件 → 再重挂」的风暴循环（登录后闪屏）。
   const [authEpoch, setAuthEpoch] = useState(0);
+  const lastUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     auth.getCurrentUser().then((u) => {
+      lastUserIdRef.current = u?.id ?? null;
       setUser(u);
       setChecking(false);
     });
     const sub = auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN') { setMode('cloud'); setUser(session?.user ?? null); setAuthEpoch((n) => n + 1); }
-      if (event === 'SIGNED_OUT') { setUser(null); setAuthEpoch((n) => n + 1); }
+      const uid = session?.user?.id ?? null;
+      if (event === 'SIGNED_OUT') {
+        if (lastUserIdRef.current !== null) {
+          lastUserIdRef.current = null;
+          setUser(null);
+          setAuthEpoch((n) => n + 1);
+        }
+        return;
+      }
+      // SIGNED_IN / TOKEN_REFRESHED / INITIAL_SESSION / USER_UPDATED 统一处理
+      if (uid && uid !== lastUserIdRef.current) {
+        lastUserIdRef.current = uid;
+        setMode('cloud');
+        setUser(session?.user ?? null);
+        setAuthEpoch((n) => n + 1);
+      } else if (uid) {
+        // 同一用户的重复事件：不重挂、不触发多余渲染
+        setUser((prev) => (prev?.id === uid ? prev : (session?.user ?? null)));
+      }
     });
     return () => sub.data.subscription.unsubscribe();
   }, []);
@@ -144,6 +166,23 @@ export default function App() {
       else sessionStorage.removeItem('achieve-local-mode');
     } catch { /* ignore */ }
   }, [mode, user]);
+
+  // 登录后本地为空时自动拉取一次云端（只下载不上传，不改变手动同步语义）。
+  // 换设备/换浏览器打开工作台不用先手点"同步"才能看到数据。
+  const autoFetchedRef = useRef<string | null>(null);
+  useEffect(() => {
+    const uid = user?.id;
+    if (!uid || autoFetchedRef.current === uid) return;
+    autoFetchedRef.current = uid;
+    const local = loadLocalData();
+    const isEmpty = ![
+      local.todos, local.checkInRecords, local.timeRecords, local.achievementLogs,
+      local.fdGoals, local.fdTasks, local.summaryDocs, local.summaryLogs,
+    ].some((arr) => (arr ?? []).length > 0);
+    if (isEmpty) {
+      fetchFromCloud(uid).then(() => setDataVersion((v) => v + 1)).catch(() => { /* 静默失败，仍可手动同步 */ });
+    }
+  }, [user?.id, loadLocalData, fetchFromCloud]);
 
   if (checking) return <div className="page"><div className="muted">加载中…</div></div>;
 
