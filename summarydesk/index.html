@@ -4,6 +4,8 @@
 <meta data-page-node-id="ozdITc9PxawvD4bHFkvt86" charset="UTF-8">
 <meta data-page-node-id="Aef3c38X4uUPBnnMEbN2xb" content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport">
 <title data-page-node-id="2xypUCxZD8sWwwBfK2gJPs" data-pnid-children="YzJJR1zhfxGXxEQKCSZeKp">Summary Desk · 内容总结工作台</title>
+<script>/* 统一工作台嵌入检测 */
+try{if(window.top!==window.self)document.documentElement.classList.add('wb-embedded')}catch(e){document.documentElement.classList.add('wb-embedded')}</script>
 <style data-page-node-id="ppd2nIq2sS8lLo6a2Gfobj" data-pnid-children="uQeBNSfKPa4rmFaoa1N0S9">
 /* ================= Reset & Base ================= */
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -520,6 +522,16 @@ input:focus, textarea:focus { outline: none; }
 .pill-save.ok { background: rgba(46, 125, 50, 0.9); color: #fff; }
 .pill-save.warn { background: rgba(230, 81, 0, 0.9); color: #fff; }
 .pill-save .txt { white-space: nowrap; }
+
+/* ===== 嵌入统一工作台（wb-embedded，脚本按 window.top!==window.self 挂类） ===== */
+html.wb-embedded .nav-back-fab { display: none !important; }
+@media (max-width: 767px) {
+  /* 冗余标题隐藏：外壳页签已标明当前应用；❓/⚙/同步徽标保留 */
+  html.wb-embedded .header h1 { display: none; }
+  html.wb-embedded .header { padding-top: 8px; padding-bottom: 8px; }
+  /* 底部状态条让出 iPhone 安全区，不再截断最后一格输入框 */
+  html.wb-embedded .nav-foot { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
 </style>
 </head>
 <body data-page-node-id="UiXhrmg8B8yea7KgZL2DXs">
@@ -4091,6 +4103,6 @@ var App = (function () {
 // 启动（WB_Cloud 定义完成后初始化 App）
 App.init();
 </script>
-<a href="/" title="返回导航页" style="position:fixed;right:14px;bottom:76px;z-index:2147483647;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.96);border:1px solid rgba(0,0,0,.1);box-shadow:0 2px 12px rgba(0,0,0,.14);color:#111827;font-size:13px;font-weight:600;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,&apos;Segoe UI&apos;,&apos;PingFang SC&apos;,&apos;Hiragino Sans GB&apos;,&apos;Microsoft YaHei&apos;,sans-serif;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">&#8592; 返回导航</a>
+<a class="nav-back-fab" href="/" title="返回导航页" style="position:fixed;right:14px;bottom:76px;z-index:2147483647;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.96);border:1px solid rgba(0,0,0,.1);box-shadow:0 2px 12px rgba(0,0,0,.14);color:#111827;font-size:13px;font-weight:600;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,&apos;Segoe UI&apos;,&apos;PingFang SC&apos;,&apos;Hiragino Sans GB&apos;,&apos;Microsoft YaHei&apos;,sans-serif;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">&#8592; 返回导航</a>
 </body>
 </html>

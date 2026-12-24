@@ -8,6 +8,8 @@
 <meta data-page-node-id="s89f8WXcvUeLjgJagCa0AD" content="no-cache" http-equiv="Pragma">
 <meta data-page-node-id="NCWdQ2a2skasAQqCK8q26O" content="0" http-equiv="Expires">
 <title data-page-node-id="2ZFnIRlmdqZC0os5zlMAnN" data-pnid-children="8K2NNiGfmZ2bpaTgzkLHYI">目标待办工作台 · FocusDesk</title>
+<script>/* 统一工作台嵌入检测 */
+try{if(window.top!==window.self)document.documentElement.classList.add('wb-embedded')}catch(e){document.documentElement.classList.add('wb-embedded')}</script>
 <style data-page-node-id="tNxsHk0BApafytskcULDt8" data-pnid-children="lYcrSmFQIgCYbQOG1WAMrs">
 :root{--primary:#4f46e5;--primary-dark:#4338ca;--primary-light:#eef2ff;--bg:#f5f6fa;--card:#fff;--text:#1f2937;--text-2:#6b7280;--text-3:#9ca3af;--border:#e5e7eb;--border-2:#f3f4f6;--danger:#dc2626;--danger-bg:#fef2f2;--warn:#d97706;--warn-bg:#fffbeb;--success:#059669;--success-bg:#ecfdf5;--info:#0284c7;--info-bg:#f0f9ff;--p0:#dc2626;--p1:#d97706;--p2:#2563eb;--p3:#6b7280;--shadow:0 1px 3px rgba(0,0,0,.06),0 1px 2px rgba(0,0,0,.04);--shadow-lg:0 10px 25px rgba(0,0,0,.08),0 4px 10px rgba(0,0,0,.04);--radius:12px;--radius-sm:8px}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -526,6 +528,17 @@ a{color:var(--primary);text-decoration:none}
   .oc-actions .btn{flex:1}
 }
 
+/* ===== 嵌入统一工作台（wb-embedded，脚本按 window.top!==window.self 挂类） ===== */
+html.wb-embedded .nav-back-fab{display:none!important}
+@media(max-width:860px){
+  /* 冗余标题栏隐藏：外壳页签已标当前应用，视图名与底部页签高亮重复；
+     topbar 仅保留菜单入口与 导出/导入/快速添加 功能按钮 */
+  html.wb-embedded #pageTitle{display:none}
+  html.wb-embedded .topbar-stats{display:none}
+  /* 底部安全距离：最后一条内容不再贴住固定页签 */
+  .content{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+}
+
 </style>
 </head>
 <body data-page-node-id="523Khx7dGrdQ2eUrjA1GSB">
@@ -572,7 +585,7 @@ a{color:var(--primary);text-decoration:none}
   </nav>
   <div data-page-node-id="2QAn4PC3r5Z0xPNMxHNPlu" class="sidebar-foot">
     <div data-page-node-id="UzntEMa3OvWXemRvGcuDCI" class="sync"><span data-page-node-id="xYKB5q1fvN8xlcI2ywpWo3" class="dot" id="syncDot"></span><span data-page-node-id="k2pRoEC7dOdxsEmPmFFhMb" id="syncText"><!--pnid:2sFedD5zwEerHeNNxb3KHj-->已同步</span></div>
-    <div data-page-node-id="KfHfNBsyB9PP824MMftXTB"><!--pnid:yRn7DHwbav5Qdgg5rBeXJN-->数据云端同步 · 离线自动缓存 · <strong data-page-node-id="gZn7ug6Cn8IbuQOzJqEq8r" style="color:var(--primary)"><!--pnid:uroGULbiaIK5cQPnWR1zEg-->v36</strong></div>
+    <div data-page-node-id="KfHfNBsyB9PP824MMftXTB"><!--pnid:yRn7DHwbav5Qdgg5rBeXJN-->数据云端同步 · 离线自动缓存 · <strong data-page-node-id="gZn7ug6Cn8IbuQOzJqEq8r" style="color:var(--primary)"><!--pnid:uroGULbiaIK5cQPnWR1zEg-->v37</strong></div>
   </div>
 </aside>
 <div data-page-node-id="34eDu4v4ynBInUhzmZxING" class="sidebar-mask" id="sidebarMask"></div>
@@ -5530,5 +5543,5 @@ function bindCalendarEvents(c){
   };
 })();
 </script>
-<a href="/" title="返回导航页" style="position:fixed;right:14px;bottom:76px;z-index:2147483647;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.96);border:1px solid rgba(0,0,0,.1);box-shadow:0 2px 12px rgba(0,0,0,.14);color:#111827;font-size:13px;font-weight:600;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,&apos;Segoe UI&apos;,&apos;PingFang SC&apos;,&apos;Hiragino Sans GB&apos;,&apos;Microsoft YaHei&apos;,sans-serif;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">&#8592; 返回导航</a>
+<a class="nav-back-fab" href="/" title="返回导航页" style="position:fixed;right:14px;bottom:76px;z-index:2147483647;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.96);border:1px solid rgba(0,0,0,.1);box-shadow:0 2px 12px rgba(0,0,0,.14);color:#111827;font-size:13px;font-weight:600;text-decoration:none;font-family:-apple-system,BlinkMacSystemFont,&apos;Segoe UI&apos;,&apos;PingFang SC&apos;,&apos;Hiragino Sans GB&apos;,&apos;Microsoft YaHei&apos;,sans-serif;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)">&#8592; 返回导航</a>
 </body></html>

@@ -436,6 +436,10 @@ function SyncCard({ user, syncState, overview, onSync, onFetch }: {
       <div className="sync-meta muted small">
         {syncState.lastSync ? `最后同步：${new Date(syncState.lastSync).toLocaleString('zh-CN')}` : '尚未同步'}
         <span className="acct">账号：{user.email}</span>
+        {/* 手机端顶栏挪出页签行后，退出入口落在总览页（桌面端顶栏仍在） */}
+        <button className="btn-ghost signout-link" onClick={() => auth.signOut()}>
+          <LogOut size={13} /> 退出
+        </button>
       </div>
       {syncState.syncMessage && <div className="sync-msg">{syncState.syncMessage}</div>}
     </section>
