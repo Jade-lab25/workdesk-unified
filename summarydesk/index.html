@@ -2722,6 +2722,47 @@ var App = (function () {
       (segLine ? "\n" + segLine : "");
   }
 
+  // 统一计时账本：只读聚合 work-status-app-data.timeRecords（同源 localStorage，与外壳 TodayLedger 同口径）
+  // 归日按段【开始时刻】；进行中段按 now 计；坏数据跳过。不写回、不参与 SummaryDesk 同步层。
+  function externalLedgerText(start, end) {
+    try {
+      var raw = JSON.parse(localStorage.getItem("work-status-app-data") || "{}");
+      var recs = raw.timeRecords || [];
+      if (!recs.length) return "";
+      function pad(n) { return n < 10 ? "0" + n : "" + n; }
+      function dayKey(ts) { var d = new Date(ts); return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+      var groups = {}, total = 0, segN = 0;
+      recs.forEach(function (r) {
+        var s = Number(r.startTimestamp);
+        if (!isFinite(s) || isNaN(s)) s = r.startTime ? new Date(r.startTime).getTime() : NaN;
+        if (isNaN(s)) return;
+        var k = dayKey(s);
+        if (k < start || k > end) return;
+        var e = r.endTime ? new Date(r.endTime).getTime() : NaN;
+        var open = isNaN(e);
+        var ms = open ? Math.max(0, Date.now() - s) : Math.max(0, e - s);
+        var label = String(r.content || "未命名任务").trim().slice(0, 40);
+        var g = groups[label] || (groups[label] = { ms: 0, segs: 0, open: 0 });
+        g.ms += ms; g.segs++; if (open) g.open++;
+        total += ms; segN++;
+      });
+      var keys = Object.keys(groups);
+      if (!keys.length) return "";
+      function fmt(ms) {
+        if (ms < 60000) return Math.round(ms / 1000) + "秒";
+        var min = Math.round(ms / 60000);
+        if (min < 60) return min + "分钟";
+        return Math.floor(min / 60) + "小时" + (min % 60 ? (min % 60) + "分" : "");
+      }
+      keys.sort(function (a, b) { return groups[b].ms - groups[a].ms; });
+      var lines = keys.map(function (kk) {
+        var g = groups[kk];
+        return "- " + kk + "：" + fmt(g.ms) + "（" + g.segs + "段" + (g.open ? "，进行中" : (g.segs > 1 ? "，中断" + (g.segs - 1) + "次" : "")) + "）";
+      });
+      return "【时间账本（系统自动汇总，来自统一工作台计时）】合计 " + fmt(total) + " · " + segN + " 段\n" + lines.join("\n");
+    } catch (e) { return ""; }
+  }
+
   function buildPrompt(sources, tplCode, range) {
     var tpl = TEMPLATES[tplCode];
     var start, end;
@@ -2755,11 +2796,15 @@ var App = (function () {
       "【以下素材用于生成" + kindLabel + "的工作内容部分】：\n\n" +
       materialWork + "\n\n";
     if (focusText) userPrompt += focusText + "\n\n";
+    // 统一工作台计时账本：日报/周报自动带出真实时间投入（只读聚合，见 externalLedgerText）
+    var ledgerText = externalLedgerText(start, end);
+    if (ledgerText) userPrompt += ledgerText + "\n\n";
 
     var focusReq =
       "另起一节【专注状态】：基于本期专注数据汇总，写明目标达成率与实际专注总时长，" +
+      "若有【时间账本】则以其为时间投入的唯一数据源，逐项列出任务与时长，禁止改写或编造其中数字；" +
       "若有分段记录则点评专注的连续性（是否频繁被打断、单段时长是否偏短），" +
-      "给出 1-2 条具体改进建议；本期无专注数据则省略该节。";
+      "给出 1-2 条具体改进建议；本期无专注数据且无时间账本则省略该节。";
 
     if (includeGrowth && materialGrowth) {
       userPrompt +=

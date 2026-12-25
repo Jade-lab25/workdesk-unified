@@ -8,6 +8,7 @@
     "build": "tsc --noEmit -p tsconfig.json && vite build",
     "build:portal": "tsc --noEmit -p tsconfig.json && vite build",
     "assemble": "node scripts/assemble.js",
+    "test:sd-ledger": "node tests/summarydesk-ledger-test.mjs",
     "pack": "node scripts/pack.js",
     "preview": "vite preview"
   },
