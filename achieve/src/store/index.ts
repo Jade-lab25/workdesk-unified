@@ -454,6 +454,13 @@ export function useAppState() {
     return record.id;
   }, [state.timeRecords]);
 
+  // 二期外部计时通道：停止（FocusDesk 卡片上的 ■ → 外壳命令键 → 成就消费）。
+  // 只停 sourceId 匹配的外部记录；成就自己手动/待办的计时不由本通道结束。
+  const stopExternalTimer = useCallback((sourceId: string) => {
+    const open = state.timeRecords.find(r => !r.endTime && r.sourceId === sourceId);
+    if (open) endTimer(open.id);
+  }, [state.timeRecords, endTimer]);
+
   const addInspiration = useCallback((content: string) => {
     const now = new Date().toISOString();
     const inspiration: Inspiration = markDirty({
@@ -782,6 +789,7 @@ export function useAppState() {
     startTimer,
     endTimer,
     startExternalTimer,
+    stopExternalTimer,
     addInspiration,
     deleteInspiration,
     updateInspiration,

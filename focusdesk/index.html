@@ -80,6 +80,7 @@ a{color:var(--primary);text-decoration:none}
 .tag-p0{background:#fee2e2;color:var(--p0)}.tag-p1{background:#fef3c7;color:var(--p1)}.tag-p2{background:#dbeafe;color:var(--p2)}.tag-p3{background:#f3f4f6;color:var(--p3)}
 .tag-work{background:#ede9fe;color:#6d28d9}.tag-personal{background:#fce7f3;color:#be185d}.tag-study{background:#d1fae5;color:#047857}.tag-life{background:#cffafe;color:#0e7490}
 .tag-goal{background:#fef3c7;color:#b45309}.tag-idea{background:#fae8ff;color:#a21caf}.tag-task{background:#dbeafe;color:#1d4ed8}
+.tag-timing{background:#fee2e2;color:#b91c1c}.tag-timed{background:#f1f5f9;color:#475569;font-weight:500}
 .tag-subtask{background:#ede9fe;color:#6d28d9}
 .today-item .ti-body{flex:1;min-width:140px}
 .today-item .ti-body .ti-title{min-width:0}
@@ -585,7 +586,7 @@ html.wb-embedded .nav-back-fab{display:none!important}
   </nav>
   <div data-page-node-id="2QAn4PC3r5Z0xPNMxHNPlu" class="sidebar-foot">
     <div data-page-node-id="UzntEMa3OvWXemRvGcuDCI" class="sync"><span data-page-node-id="xYKB5q1fvN8xlcI2ywpWo3" class="dot" id="syncDot"></span><span data-page-node-id="k2pRoEC7dOdxsEmPmFFhMb" id="syncText"><!--pnid:2sFedD5zwEerHeNNxb3KHj-->已同步</span></div>
-    <div data-page-node-id="KfHfNBsyB9PP824MMftXTB"><!--pnid:yRn7DHwbav5Qdgg5rBeXJN-->数据云端同步 · 离线自动缓存 · <strong data-page-node-id="gZn7ug6Cn8IbuQOzJqEq8r" style="color:var(--primary)"><!--pnid:uroGULbiaIK5cQPnWR1zEg-->v39</strong></div>
+    <div data-page-node-id="KfHfNBsyB9PP824MMftXTB"><!--pnid:yRn7DHwbav5Qdgg5rBeXJN-->数据云端同步 · 离线自动缓存 · <strong data-page-node-id="gZn7ug6Cn8IbuQOzJqEq8r" style="color:var(--primary)"><!--pnid:uroGULbiaIK5cQPnWR1zEg-->v40</strong></div>
   </div>
 </aside>
 <div data-page-node-id="34eDu4v4ynBInUhzmZxING" class="sidebar-mask" id="sidebarMask"></div>
@@ -2157,12 +2158,66 @@ function renderTodayItemHTML(it, isFocused){
   if(r.type===TYPE_TASK && r.status!==ST_DOING){
     h += '<button class="btn btn-sm btn-ghost" data-act="start" data-id="'+r.id+'">开始</button>';
   }
-  // v39：嵌在统一工作台里的任务卡提供 ▶（postMessage 给外壳转发到成就计时）；独立打开无计时承接方，不显示
+  // v39/v40：嵌在统一工作台里的任务卡计时入口（独立打开无计时承接方，不显示）。
+  // v40 起双向：有进行中的外部计时 → 红「计时中」徽章（每秒跳秒）+ ■ 就地结束；否则 ▶ 发起。当日已计时长常显。
   if(r.type===TYPE_TASK && window.top!==window.self){
-    h += '<button class="btn btn-sm btn-icon" data-act="timer" data-id="'+r.id+'" title="到成就系统开始计时" aria-label="到成就系统开始计时">▶</button>';
+    var tm = achieveTiming(r.id);
+    if(tm.open){
+      var stMs = tm.open.startTimestamp || Date.now();
+      h += '<span class="tag tag-timing">⏱ 计时中 <b class="wb-tick" data-start="'+stMs+'">'+fmtElapsed(Date.now()-stMs)+'</b></span>';
+      h += '<button class="btn btn-sm btn-icon" data-act="timerstop" data-id="'+r.id+'" title="结束计时（记录存入成就系统）" aria-label="结束计时">■</button>';
+    } else {
+      h += '<button class="btn btn-sm btn-icon" data-act="timer" data-id="'+r.id+'" title="到成就系统开始计时" aria-label="到成就系统开始计时">▶</button>';
+    }
+    if(tm.todayMs>0) h += '<span class="tag tag-timed">今日已计 '+fmtDurMin(tm.todayMs)+'</span>';
   }
   h += '</div>';
   return h;
+}
+// v40：读成就系统的计时数据（同源直读，只读不回写——数据主权在成就，避免双写冲突）
+function achieveTiming(taskId){
+  var res = {open:null, todayMs:0};
+  if(window.top===window.self) return res; // 独立打开时无成就承接方
+  try {
+    var raw = localStorage.getItem('work-status-app-data');
+    if(!raw) return res;
+    var d = JSON.parse(raw);
+    var today = todayISO();
+    (d.timeRecords||[]).forEach(function(r){
+      if(r.sourceId!==taskId) return;
+      if(!r.endTime){ if(!res.open) res.open=r; return; }
+      if(r.startTimestamp && new Date(r.endTime).getTime()>r.startTimestamp){
+        var t=new Date(r.startTimestamp);
+        var day=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+        if(day===today) res.todayMs += new Date(r.endTime).getTime()-r.startTimestamp;
+      }
+    });
+  } catch(e){ /* 坏数据按无计时处理 */ }
+  return res;
+}
+function fmtElapsed(ms){
+  var s=Math.max(0,Math.floor(ms/1000));
+  var h=Math.floor(s/3600), m=Math.floor(s%3600/60), ss=s%60;
+  var p=function(n){return String(n).padStart(2,'0');};
+  return h>0 ? h+':'+p(m)+':'+p(ss) : m+':'+p(ss);
+}
+function fmtDurMin(ms){
+  if(ms<60000) return Math.max(1,Math.round(ms/1000))+'秒';
+  var m=Math.round(ms/60000);
+  return m>=60 ? Math.floor(m/60)+'小时'+(m%60?m%60+'分':'') : m+'分钟';
+}
+// 当前是否有未结束的外部计时（成就侧同口径：只认 focusdesk 来源）
+function achieveAnyOpen(){
+  if(window.top===window.self) return null;
+  try {
+    var d = JSON.parse(localStorage.getItem('work-status-app-data')||'null');
+    if(!d) return null;
+    for(var i=0;i<(d.timeRecords||[]).length;i++){
+      var r=d.timeRecords[i];
+      if(!r.endTime && r.source==='focusdesk') return r;
+    }
+  } catch(e){}
+  return null;
 }
 // 今日条目稳定 key（主任务用记录 id，拆解叶子用目标+下标组合）
 function todayItemKey(it){
@@ -2387,10 +2442,24 @@ function bindTodayEvents(c){
       var id = b.getAttribute('data-id');
       var r = State.records.find(function(x){return x.id===id;});
       if(!r) return;
+      // 占用检查前置到点击：成就系统只允许一条进行中计时，别的任务占着就明说，不再静默失败
+      var occ = achieveAnyOpen();
+      if(occ && occ.sourceId!==id){ toast('先结束「'+(occ.content||'该任务')+'」的计时', true); return; }
       try {
         window.parent.postMessage({ type:'wb-request-timer', sourceId:r.id, title:r.title }, location.origin);
         toast('已发起计时');
       } catch(err){ toast('发起计时失败', true); }
+    });
+  });
+  // v40：■ 就地结束外部计时（命令经外壳交给成就执行，本页只发令不写数据）
+  c.querySelectorAll('[data-act="timerstop"]').forEach(function(b){
+    b.addEventListener('click', function(e){
+      e.stopPropagation();
+      var id = b.getAttribute('data-id');
+      try {
+        window.parent.postMessage({ type:'wb-request-timer-stop', sourceId:id }, location.origin);
+        toast('已停止计时，记录存入成就系统');
+      } catch(err){ toast('停止失败', true); }
     });
   });
   // 拆解子任务打卡：标记完成并回写目标进度
@@ -4336,6 +4405,21 @@ function init(){
   renderAll();
   // 页面常开时每小时复查自动归档
   setInterval(function(){ if(autoArchiveOldDone()) renderAll(); }, 60*60*1000);
+  // v40：外部计时联动——成就系统写 work-status-app-data 时同源触发 storage 事件，
+  // 刷新今日列表的 计时中/今日已计；.wb-tick 徽章每秒只改文本不重渲染。
+  if(window.top!==window.self){
+    window.addEventListener('storage', function(e){
+      if(e.key==='work-status-app-data' && State.currentView==='today') renderToday();
+    });
+    setInterval(function(){
+      var nodes = document.querySelectorAll('.wb-tick');
+      if(!nodes.length) return;
+      for(var i=0;i<nodes.length;i++){
+        var st = parseInt(nodes[i].getAttribute('data-start'),10);
+        if(st) nodes[i].textContent = fmtElapsed(Date.now()-st);
+      }
+    }, 1000);
+  }
 
   // try db → 轻量路径：Supabase 统一认证 + fd_* 表云同步
   if(window.WB_Cloud && WB_Cloud.enabled){

@@ -173,7 +173,20 @@ export default function App() {
     const onTimerReq = (e: MessageEvent) => {
       if (e.origin !== window.location.origin) return;
       const d = e.data as { type?: string; sourceId?: string; title?: string };
-      if (!d || d.type !== 'wb-request-timer' || !d.sourceId || !d.title) return;
+      if (!d || !d.sourceId) return;
+      // 停止：不切页签——成就未挂载则静默挂载消费（数据归成就写，外壳/目标只发命令）
+      if (d.type === 'wb-request-timer-stop') {
+        try {
+          sessionStorage.setItem('wb-timer-cmd', JSON.stringify({ action: 'stop', sourceId: d.sourceId, ts: Date.now() }));
+        } catch { /* ignore */ }
+        setVisited((prev) => (prev.has('achieve') ? prev : new Set(prev).add('achieve')));
+        setTimeout(() => {
+          const f = document.querySelector('iframe[data-tab="achieve"]') as HTMLIFrameElement | null;
+          try { f?.contentWindow?.postMessage({ type: 'wb-timer-tick' }, window.location.origin); } catch { /* ignore */ }
+        }, 150);
+        return;
+      }
+      if (d.type !== 'wb-request-timer' || !d.title) return;
       try {
         sessionStorage.setItem('wb-timer-pending', JSON.stringify({ source: 'focusdesk', sourceId: d.sourceId, title: d.title, ts: Date.now() }));
       } catch { /* ignore */ }
