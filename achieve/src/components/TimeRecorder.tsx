@@ -229,10 +229,17 @@ export function TimeRecorder({ records, selectedDate, onSelectDate, onStartTimer
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   };
 
-  const completedRecords = filteredRecords.filter(r => r.endTime);
-  const totalSeconds = completedRecords.reduce((sum, record) => {
-    if (!record.endTime) return sum;
+  // 头部统计口径：进行中（endTime 为空）的记录也计入条数与时长，与下方列表一致（Issue #3）
+  // 仅统计 selectedDate 当天的记录（沿用 filteredRecords），跨天进行中记录不会误计入今日
+  const openRecords = filteredRecords.filter(r => !r.endTime);
+  const totalSeconds = filteredRecords.reduce((sum, record) => {
     try {
+      if (!record.endTime) {
+        // 进行中：与列表同口径，有 startTimestamp 才计入已走时长（随每秒 tick 实时刷新）
+        return sum + (record.startTimestamp
+          ? Math.max(0, Math.floor((Date.now() - record.startTimestamp) / 1000))
+          : 0);
+      }
       const startDate = new Date(record.startTime);
       const endDate = new Date(record.endTime);
       return sum + Math.max(0, Math.floor((endDate.getTime() - startDate.getTime()) / 1000));
@@ -346,7 +353,8 @@ export function TimeRecorder({ records, selectedDate, onSelectDate, onStartTimer
           <div className="flex items-center justify-between mb-3">
             <h3 className="text-sm font-medium text-gray-600">今日时间记录</h3>
             <span className="text-sm text-gray-500">
-              共 {completedRecords.length} 条记录 · 总时长: {formatDuration(totalSeconds)}
+              共 {filteredRecords.length} 条记录 · 总时长: {formatDuration(totalSeconds)}
+              {openRecords.length > 0 && `（含 ${openRecords.length} 条进行中）`}
             </span>
           </div>
 

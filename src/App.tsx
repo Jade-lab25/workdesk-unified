@@ -482,6 +482,30 @@ function TimeLedger() {
   );
 }
 
+// ── Supabase 英文报错 → 中文文案：命中字典/规则翻中文，未知错误兜底显示原文（保留可排查性）──
+function authErrorZh(message: string): string {
+  const exact: Record<string, string> = {
+    'Invalid login credentials': '邮箱或密码不正确',
+    'Invalid Email or password': '邮箱或密码不正确',
+    'Email not confirmed': '邮箱尚未验证，请到邮箱确认',
+    'User already registered': '该邮箱已注册',
+    'Missing email or phone': '请填写邮箱',
+  };
+  if (exact[message]) return exact[message];
+  if (message.startsWith('Unable to validate email address')) return '邮箱格式不合法';
+  if (message.includes('For "security" reasons')) return '登录尝试过多，请稍后再试';
+  return message;
+}
+
+// 本地非空/格式校验：空字段与非法邮箱不发请求，直接中文提示
+function validateAuthForm(email: string, password: string, confirm: string, isSignUp: boolean): string | null {
+  if (!email.trim()) return '请填写邮箱';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return '邮箱格式不正确';
+  if (!password) return '请填写密码';
+  if (isSignUp && password !== confirm) return '两次输入的密码不一致';
+  return null;
+}
+
 function AuthCard({ mode, setMode }: { mode: LocalMode; setMode: (m: LocalMode) => void }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -493,18 +517,24 @@ function AuthCard({ mode, setMode }: { mode: LocalMode; setMode: (m: LocalMode) 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setMsg(null);
-    if (isSignUp && password !== confirm) {
-      setMsg({ text: '两次输入的密码不一致', type: 'error' });
+    const localError = validateAuthForm(email, password, confirm, isSignUp);
+    if (localError) {
+      setMsg({ text: localError, type: 'error' });
       return;
     }
     setBusy(true);
-    if (isSignUp) {
-      const { error } = await auth.signUp(email, password);
-      if (error) setMsg({ text: error.message, type: 'error' });
-      else { setMsg({ text: '注册成功，请登录', type: 'success' }); setIsSignUp(false); setPassword(''); setConfirm(''); }
-    } else {
-      const { error } = await auth.signIn(email, password);
-      if (error) setMsg({ text: error.message, type: 'error' });
+    try {
+      if (isSignUp) {
+        const { error } = await auth.signUp(email.trim(), password);
+        if (error) setMsg({ text: authErrorZh(error.message), type: 'error' });
+        else { setMsg({ text: '注册成功，请登录', type: 'success' }); setIsSignUp(false); setPassword(''); setConfirm(''); }
+      } else {
+        const { error } = await auth.signIn(email.trim(), password);
+        if (error) setMsg({ text: authErrorZh(error.message), type: 'error' });
+      }
+    } catch {
+      // fetch 抛异常（断网/DNS/超时）：统一中文提示
+      setMsg({ text: '网络异常，请稍后重试', type: 'error' });
     }
     setBusy(false);
   };
@@ -514,7 +544,7 @@ function AuthCard({ mode, setMode }: { mode: LocalMode; setMode: (m: LocalMode) 
       <h2>{isSignUp ? '注册账号' : '登录'}</h2>
       <p className="muted small">一个账号，三个应用通用；数据云端同步</p>
       {msg && <div className={`toast ${msg.type}`}>{msg.text}</div>}
-      <form onSubmit={submit} className="col">
+      <form onSubmit={submit} className="col" noValidate>
         <div className="field">
           <label className="flabel">邮箱</label>
           <div className="fwrap">

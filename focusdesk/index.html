@@ -595,7 +595,7 @@ html.wb-embedded .nav-back-fab{display:none!important}
   </nav>
   <div data-page-node-id="2QAn4PC3r5Z0xPNMxHNPlu" class="sidebar-foot">
     <div data-page-node-id="UzntEMa3OvWXemRvGcuDCI" class="sync"><span data-page-node-id="xYKB5q1fvN8xlcI2ywpWo3" class="dot" id="syncDot"></span><span data-page-node-id="k2pRoEC7dOdxsEmPmFFhMb" id="syncText"><!--pnid:2sFedD5zwEerHeNNxb3KHj-->已同步</span></div>
-    <div data-page-node-id="KfHfNBsyB9PP824MMftXTB"><!--pnid:yRn7DHwbav5Qdgg5rBeXJN-->数据云端同步 · 离线自动缓存 · <strong data-page-node-id="gZn7ug6Cn8IbuQOzJqEq8r" style="color:var(--primary)"><!--pnid:uroGULbiaIK5cQPnWR1zEg-->v43</strong></div>
+    <div data-page-node-id="KfHfNBsyB9PP824MMftXTB"><!--pnid:yRn7DHwbav5Qdgg5rBeXJN-->数据云端同步 · 离线自动缓存 · <strong data-page-node-id="gZn7ug6Cn8IbuQOzJqEq8r" style="color:var(--primary)"><!--pnid:uroGULbiaIK5cQPnWR1zEg-->v44</strong></div>
   </div>
 </aside>
 <div data-page-node-id="34eDu4v4ynBInUhzmZxING" class="sidebar-mask" id="sidebarMask"></div>
@@ -2401,10 +2401,10 @@ function renderToday(){
   h += '<div class="today-list">';
   if(items.length===0){
     var completedToday = State.records.filter(function(r){
-      return r.type===TYPE_TASK && r.status===ST_DONE && r.completedAt && r.completedAt.slice(0,10)===todayISO();
+      return r.type===TYPE_TASK && !isRecordHidden(r) && r.status===ST_DONE && r.completedAt && r.completedAt.slice(0,10)===todayISO();
     }).length;
     var pendingTotal = State.records.filter(function(r){
-      return r.type===TYPE_TASK && (r.status===ST_TODO||r.status===ST_DOING);
+      return r.type===TYPE_TASK && !isRecordHidden(r) && (r.status===ST_TODO||r.status===ST_DOING);
     }).length;
     h += '<div class="today-clear">';
     h += '<div class="tc-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>';
@@ -2513,7 +2513,15 @@ function bindTodayEvents(c){
       if(!title) return;
       // 占用检查前置到点击：成就系统只允许一条进行中计时，别的任务占着就明说，不再静默失败
       var occ = achieveAnyOpen();
-      if(occ && occ.sourceId!==id){ toast('先结束「'+(occ.content||'该任务')+'」的计时', true); return; }
+      if(occ && occ.sourceId!==id){ toast('正在记录「'+(occ.content||'该任务')+'」，请先在成就·时间记录中结束当前计时', true); return; }
+      if(occ && occ.sourceId===id){
+        // v44：点到的正是运行中那条（徽章未刷新时仍显示 ▶）→ 复用现有停止桥就地结束，不再重复发起/切页签
+        try {
+          window.parent.postMessage({ type:'wb-request-timer-stop', sourceId:id }, location.origin);
+          toast('已停止计时，记录存入成就系统');
+        } catch(err){ toast('停止失败', true); }
+        return;
+      }
       try {
         window.parent.postMessage({ type:'wb-request-timer', sourceId:id, title:title }, location.origin);
         toast('已发起计时');
@@ -5227,6 +5235,21 @@ function bindCalendarEvents(c){
     localMode = true; currentUser = null; hideAuth();
     authedCallbacks.forEach(function(fn){ try{ fn(null); }catch(e){} });
   }
+  // v44：Supabase 英文报错 → 中文文案（与门户 App.tsx authErrorZh 同口径；未知错误兜底原文，保留可排查性）
+  function authErrorZh(message){
+    var exact = {
+      'Invalid login credentials': '邮箱或密码不正确',
+      'Invalid Email or password': '邮箱或密码不正确',
+      'Email not confirmed': '邮箱尚未验证，请到邮箱确认',
+      'User already registered': '该邮箱已注册',
+      'Missing email or phone': '请填写邮箱'
+    };
+    if(!message) return '';
+    if(exact[message]) return exact[message];
+    if(message.indexOf('Unable to validate email address') === 0) return '邮箱格式不合法';
+    if(message.indexOf('For "security" reasons') !== -1) return '登录尝试过多，请稍后再试';
+    return message;
+  }
   function authMsg(text, isErr){
     var el = document.getElementById('authMsg'); if(!el) return;
     el.textContent = text; el.className = 'auth-msg ' + (isErr ? 'err' : 'ok'); el.style.display = 'block';
@@ -5282,7 +5305,7 @@ function bindCalendarEvents(c){
                        : supabase.auth.signInWithPassword({ email: email, password: pwd });
       p.then(function(res){
         setBusy(false);
-        if(res.error){ authMsg(res.error.message, true); return; }
+        if(res.error){ authMsg(authErrorZh(res.error.message), true); return; }
         if(isSignUp){
           if(res.data && res.data.session && res.data.session.user){ onAuthed(res.data.session.user); }
           else { authMsg('注册成功，请登录', false); isSignUp = false; toggleMode(); }
@@ -5290,7 +5313,7 @@ function bindCalendarEvents(c){
         }
         if(res.data && res.data.session && res.data.session.user){ onAuthed(res.data.session.user); }
         else { authMsg('登录失败，请重试', true); }
-      }).catch(function(e){ setBusy(false); authMsg(e.message || '网络错误', true); });
+      }).catch(function(e){ setBusy(false); authMsg(authErrorZh(e.message) || '网络错误', true); });
     }
     submitEl.addEventListener('click', doAuth);
     toggleEl.addEventListener('click', toggleMode);
