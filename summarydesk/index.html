@@ -409,6 +409,15 @@ input:focus, textarea:focus { outline: none; }
   display: flex; justify-content: space-between; align-items: center;
 }
 .history-item:hover { background: #fafbfc; }
+/* ---------- 通用翻页控件 ---------- */
+.pg-bar{display:flex;align-items:center;gap:6px;margin-top:12px;flex-wrap:wrap;padding:4px 0}
+.pg-bar button{min-width:34px;padding:5px 9px;border:1px solid #d0d5dd;border-radius:6px;background:#fff;color:#344054;font-size:12px;cursor:pointer}
+.pg-bar button:hover:not(:disabled){border-color:#3370ff;color:#3370ff}
+.pg-bar button:disabled{opacity:.35;cursor:default}
+.pg-cur{font-size:12px;color:#475467;padding:0 6px;min-width:52px;text-align:center}
+.pg-per{display:flex;align-items:center;gap:4px;font-size:12px;color:#475467;margin-left:6px}
+.pg-per select{padding:4px 6px;border:1px solid #d0d5dd;border-radius:6px;font-size:12px;background:#fff}
+.pg-total{font-size:12px;color:#98a2b3;margin-left:2px}
 .history-item.selected { background: #f2f6ff; border-color: #3370ff; }
 .history-item .h-title { font-size: 13px; font-weight: 500; color: #1f2329; }
 .history-item .h-meta { font-size: 11px; color: #86909c; margin-top: 2px; }
@@ -1875,6 +1884,48 @@ var POLISH_GUIDE = `
 </script>
 
 <script data-page-node-id="XtpOV7vW1DTSOiWU1PFFaG" data-pnid-children="fNiCkO7KpXbi3Rz5rLH7VH">
+/* ============ 通用翻页控件 ============ */
+// 用法：var pg = Pager.slice('ideas', items); html += Pager.bar('ideas', pg); Pager.bind(container, 'ideas', renderFn);
+var Pager = (function(){
+  var st = {};
+  function get(k){ if(!st[k]) st[k] = { page:1, per: Number((function(){ try{ return localStorage.getItem('pager:'+k+':per'); }catch(e){ return 0; } })()) || 50 }; return st[k]; }
+  function slice(k, items){
+    var s = get(k);
+    var pages = Math.max(1, Math.ceil(items.length / s.per));
+    if(s.page > pages) s.page = pages;
+    if(s.page < 1) s.page = 1;
+    var start = (s.page-1) * s.per;
+    return { items: items.slice(start, start + s.per), page: s.page, pages: pages, per: s.per, total: items.length };
+  }
+  function go(k, p){ get(k).page = p; }
+  function setPer(k, n){ var s = get(k); s.per = n; s.page = 1; try{ localStorage.setItem('pager:'+k+':per', String(n)); }catch(e){} }
+  function reset(k){ if(st[k]) st[k].page = 1; }
+  function btn(label, p, dis){
+    return '<button type="button" data-pg-go="'+p+'"'+(dis?' disabled':'')+'>'+label+'</button>';
+  }
+  function bar(k, pg){
+    if(!pg.total) return '';
+    var h = '<div class="pg-bar" data-pg-bar="'+k+'">';
+    h += btn('«首页',1,pg.page<=1) + btn('‹上页',pg.page-1,pg.page<=1);
+    h += '<span class="pg-cur">'+pg.page+' / '+pg.pages+'</span>';
+    h += btn('下页›',pg.page+1,pg.page>=pg.pages) + btn('末页»',pg.pages,pg.page>=pg.pages);
+    h += '<span class="pg-per">每页 <select data-pg-per>';
+    [20,50,100].forEach(function(n){ h += '<option value="'+n+'"'+(pg.per===n?' selected':'')+'>'+n+'</option>'; });
+    h += '</select></span><span class="pg-total">共 '+pg.total+' 条</span></div>';
+    return h;
+  }
+  function bind(root, k, rerender){
+    var bar = root && root.querySelector('[data-pg-bar="'+k+'"]');
+    if(!bar) return;
+    bar.querySelectorAll('[data-pg-go]').forEach(function(b){
+      b.onclick = function(){ if(b.disabled) return; go(k, Number(b.getAttribute('data-pg-go'))); rerender(); };
+    });
+    var sel = bar.querySelector('[data-pg-per]');
+    if(sel) sel.onchange = function(){ setPer(k, Number(sel.value)); rerender(); };
+  }
+  return { slice: slice, bar: bar, bind: bind, reset: reset, go: go };
+})();
+
 /* =====================================================================
  * 应用主逻辑
  * ===================================================================== */
@@ -2019,6 +2070,7 @@ var App = (function () {
     $$("#tagFilter .tag-chip").forEach(function (chip) {
       chip.onclick = function () {
         currentTag = chip.dataset.tag || null;
+        Pager.reset('ideas');
         renderIdeas();
       };
     });
@@ -2031,6 +2083,7 @@ var App = (function () {
     $$("#dirFilter .dir-chip").forEach(function (chip) {
       chip.onclick = function () {
         currentDir = chip.dataset.dir || null;
+        Pager.reset('ideas');
         renderIdeas();
       };
     });
@@ -2047,7 +2100,8 @@ var App = (function () {
     if (!filtered.length) {
       html = '<div class="empty-state"><div class="icon">💭</div><div class="text">还没有灵感记录</div></div>';
     } else {
-      filtered.forEach(function (item) {
+      var pg = Pager.slice('ideas', filtered);
+      pg.items.forEach(function (item) {
         var tagHtml = (item.tags || []).map(function (t) {
           return '<span class="idea-tag">' + esc(t) + '</span>';
         }).join("");
@@ -2068,8 +2122,10 @@ var App = (function () {
           '<span class="idea-act danger" data-act="delete" data-rid="' + item.__rid + '">删除</span>' +
           '</div></div></div>';
       });
+      html += Pager.bar('ideas', pg);
     }
     $("#ideaList").innerHTML = html;
+    Pager.bind($("#ideaList"), 'ideas', renderIdeas);
     $$("#ideaList .idea-act").forEach(function (el) {
       el.onclick = function () {
         var rid = el.dataset.rid;
@@ -3336,11 +3392,12 @@ var App = (function () {
         $$("#rptQuickChips .dir-chip").forEach(function (c) { c.classList.remove("active"); });
         chip.classList.add("active");
         applyQuickRange(chip.dataset.quick);
+        Pager.reset('reports');
         renderReports();
       };
     });
-    $("#rptStart").onchange = function () { reportFilter.start = this.value; renderReports(); };
-    $("#rptEnd").onchange = function () { reportFilter.end = this.value; renderReports(); };
+    $("#rptStart").onchange = function () { reportFilter.start = this.value; Pager.reset('reports'); renderReports(); };
+    $("#rptEnd").onchange = function () { reportFilter.end = this.value; Pager.reset('reports'); renderReports(); };
     $("#rptExportMd").onclick = exportReportsMd;
     $("#rptExportJson").onclick = exportReportsJson;
     $("#rptBatchDel").onclick = batchDeleteReports;
@@ -3369,7 +3426,8 @@ var App = (function () {
       html = '<div style="padding:16px;text-align:center;color:#c9cdd4;font-size:13px;">' +
         (total ? "没有符合筛选条件的报告" : "暂无历史报告") + '</div>';
     } else {
-      list.forEach(function (r) {
+      var pg = Pager.slice('reports', list);
+      pg.items.forEach(function (r) {
         var tpl = TEMPLATES[r.template] || { name: r.template === "M" ? "月度战报" : "自定义" };
         var rg = reportRangeOf(r);
         var saved = r.created_at ? localDateFromIso(r.created_at) : "";
@@ -3384,8 +3442,10 @@ var App = (function () {
           '<span style="font-size:12px;color:#86909c;">›</span>' +
           '</div>';
       });
+      html += Pager.bar('reports', pg);
     }
     $("#reportList").innerHTML = html;
+    Pager.bind($("#reportList"), 'reports', renderReports);
 
     var countEl = $("#rptCount");
     countEl.textContent = selCount
