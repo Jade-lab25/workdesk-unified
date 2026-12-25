@@ -4043,14 +4043,32 @@ var App = (function () {
     };
   }
 
+  /* ---------- 分页取全表 ---------- */
+  // 线上 PostgREST db-max-rows=1000：不带 .range() 的整表 select 会静默截断最老数据
+  // （灵感库/总结文档超 1000 条后拉不全）。循环翻页直到不足一页；出错整体报失败。
+  function fetchAllPages(build){
+    var all = [];
+    function step(from){
+      return Promise.resolve(build(from, from + 999)).then(function(r){
+        if(r.error) return { data: null, error: r.error };
+        var rows = r.data || [];
+        all = all.concat(rows);
+        if(rows.length < 1000) return { data: all, error: null };
+        if(from >= 199000){ console.warn('[SD] fetchAllPages 达到 20 万行保险丝，剩余未取'); return { data: all, error: null }; }
+        return step(from + 1000);
+      });
+    }
+    return step(0);
+  }
+
   /* ---------- 拉取云端 → 本地格式 ---------- */
   function fetchAll(){
     if(!currentUser) return Promise.resolve({ recs: [], tombstones: [] });
     var u = currentUser.id;
-    var q = function(t){ return supabase.from(t).select('*').eq('user_id', u); };
+    var q = function(t){ return fetchAllPages(function(f,r){ return supabase.from(t).select('*').eq('user_id', u).range(f,r); }); };
     // 墓碑表可能尚未建（SQL 未执行）：单独软失败，不影响主数据同步
-    var tq = Promise.resolve(supabase.from('sd_tombstones')
-      .select('id,table_name,deleted_at').eq('user_id', u))
+    var tq = Promise.resolve(fetchAllPages(function(f,r){ return supabase.from('sd_tombstones')
+      .select('id,table_name,deleted_at').eq('user_id', u).range(f,r); }))
       .then(function(r){ return r; }, function(){ return { data: [] }; });
     return Promise.all([q('summary_ideas'), q('summary_logs'), q('summary_docs'), tq])
       .then(function(rs){
@@ -4084,8 +4102,8 @@ var App = (function () {
                deleted_at: d.updated_at || now };
     });
     // 云端墓碑软失败（表没建时退化为只推数据）
-    var tq = Promise.resolve(supabase.from('sd_tombstones')
-        .select('id,table_name,deleted_at').eq('user_id', u))
+    var tq = Promise.resolve(fetchAllPages(function(f,r){ return supabase.from('sd_tombstones')
+        .select('id,table_name,deleted_at').eq('user_id', u).range(f,r); }))
       .then(function(r){ return r; }, function(){ return { data: [], error: { message: 'tombstone unavailable' } }; });
     return tq.then(function(tr){
       var tbOK = !tr.error, cloudTB = tbOK ? (tr.data || []) : [], dels = [];

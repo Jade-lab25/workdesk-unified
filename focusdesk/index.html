@@ -586,7 +586,7 @@ html.wb-embedded .nav-back-fab{display:none!important}
   </nav>
   <div data-page-node-id="2QAn4PC3r5Z0xPNMxHNPlu" class="sidebar-foot">
     <div data-page-node-id="UzntEMa3OvWXemRvGcuDCI" class="sync"><span data-page-node-id="xYKB5q1fvN8xlcI2ywpWo3" class="dot" id="syncDot"></span><span data-page-node-id="k2pRoEC7dOdxsEmPmFFhMb" id="syncText"><!--pnid:2sFedD5zwEerHeNNxb3KHj-->已同步</span></div>
-    <div data-page-node-id="KfHfNBsyB9PP824MMftXTB"><!--pnid:yRn7DHwbav5Qdgg5rBeXJN-->数据云端同步 · 离线自动缓存 · <strong data-page-node-id="gZn7ug6Cn8IbuQOzJqEq8r" style="color:var(--primary)"><!--pnid:uroGULbiaIK5cQPnWR1zEg-->v41</strong></div>
+    <div data-page-node-id="KfHfNBsyB9PP824MMftXTB"><!--pnid:yRn7DHwbav5Qdgg5rBeXJN-->数据云端同步 · 离线自动缓存 · <strong data-page-node-id="gZn7ug6Cn8IbuQOzJqEq8r" style="color:var(--primary)"><!--pnid:uroGULbiaIK5cQPnWR1zEg-->v42</strong></div>
   </div>
 </aside>
 <div data-page-node-id="34eDu4v4ynBInUhzmZxING" class="sidebar-mask" id="sidebarMask"></div>
@@ -5368,14 +5368,33 @@ function bindCalendarEvents(c){
       noteRequired: !!h.note_required };
   }
 
+  /* ---------- 分页取全表 ---------- */
+  // 线上 PostgREST db-max-rows=1000：不带 .range() 的整表 select 会静默截断最老数据
+  // （归档区/习惯日志超 1000 条后拉不全）。循环翻页直到不足一页；出错整体报失败，
+  // 调用方按既有失败路径处理，绝不把半截数据当全量合并。
+  function fetchAllPages(build){
+    var all = [];
+    function step(from){
+      return Promise.resolve(build(from, from + 999)).then(function(r){
+        if(r.error) return { data: null, error: r.error };
+        var rows = r.data || [];
+        all = all.concat(rows);
+        if(rows.length < 1000) return { data: all, error: null };
+        if(from >= 199000){ console.warn('[WB_Cloud] fetchAllPages 达到 20 万行保险丝，剩余未取'); return { data: all, error: null }; }
+        return step(from + 1000);
+      });
+    }
+    return step(0);
+  }
+
   /* ---------- 拉取云端 → 本地格式 ---------- */
   function fetchAll(){
     if(!currentUser) return Promise.resolve({ records: [], tombstones: [] });
     var u = currentUser.id;
-    var q = function(t){ return supabase.from(t).select('*').eq('user_id', u); };
+    var q = function(t){ return fetchAllPages(function(f,r){ return supabase.from(t).select('*').eq('user_id', u).range(f,r); }); };
     // 墓碑表可能尚未建（SQL 未执行）：单独软失败，不影响主数据同步
-    var tq = Promise.resolve(supabase.from('fd_tombstones')
-      .select('id,table_name,deleted_at').eq('user_id', u))
+    var tq = Promise.resolve(fetchAllPages(function(f,r){ return supabase.from('fd_tombstones')
+      .select('id,table_name,deleted_at').eq('user_id', u).range(f,r); }))
       .then(function(r){ return r; }, function(){ return { data: [] }; });
     return Promise.all([q('fd_goals'), q('fd_tasks'), q('fd_habits'), q('fd_habit_logs'), tq])
       .then(function(rs){
@@ -5481,7 +5500,7 @@ function bindCalendarEvents(c){
       (sysRec.habits || []).forEach(function(h){ habits.push(habitToRow(h, u, now)); localHabitIds[h.id] = 1; });
       hlogs = sysRec.habitLogs || [];
     }
-    var sel = function(t, cols){ return supabase.from(t).select(cols).eq('user_id', u); };
+    var sel = function(t, cols){ return fetchAllPages(function(f,r){ return supabase.from(t).select(cols).eq('user_id', u).range(f,r); }); };
     // 多端安全：云端删除只针对用户显式删除的记录（删除标记），不再「云端有本地无就删」，避免多个浏览器互相清数据
     var delMap = {};
     try { delMap = JSON.parse(localStorage.getItem(STORAGE_DEL_KEY) || '{}'); } catch(e){}
@@ -5505,8 +5524,8 @@ function bindCalendarEvents(c){
       else if(d.table === 'fd_habits') habitDelIds.push(did);
     });
     // 云端墓碑（软失败：表还没建时退化为旧行为，不阻断同步）
-    var tq = Promise.resolve(supabase.from('fd_tombstones')
-      .select('id,table_name,deleted_at').eq('user_id', u))
+    var tq = Promise.resolve(fetchAllPages(function(f,r){ return supabase.from('fd_tombstones')
+      .select('id,table_name,deleted_at').eq('user_id', u).range(f,r); }))
       .then(function(r){ return r; }, function(){ return { data: [], error: { message: 'tombstone unavailable' } }; });
     var needRender = false;
     return Promise.all([sel('fd_goals','id,user_id'), sel('fd_tasks','id,user_id'), sel('fd_habits','id,user_id'), tq])
