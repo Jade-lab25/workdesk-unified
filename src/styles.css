@@ -149,7 +149,16 @@ button { font-family: inherit; cursor: pointer; }
 
 /* ── 统一工作台外壳：顶部页签 + iframe 保活 ── */
 html, body, #root { height: 100%; }
-.shell { display: flex; flex-direction: column; height: 100vh; }
+/* 100vh 在手机上含地址栏（比可视区高），会把 iframe 底部连同子应用的
+   fixed 底栏顶到地址栏背后（成就手机端切不了页即此因）。改用 100dvh 动态视口，
+   随地址栏伸缩；老浏览器回退 100vh。底部再留 safe-area（刘海屏 home indicator）。 */
+.shell {
+  display: flex; flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+}
 .shell-top {
   display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
   padding: 10px 20px; background: var(--card);
