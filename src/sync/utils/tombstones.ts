@@ -7,6 +7,7 @@
  * deletedIds 下轮重试——同步主链路绝不因墓碑表缺失而中断。
  */
 import { supabase } from '../client';
+import { fetchAllPages } from '../database';
 import {
   tombstoneTableFor,
   buildTombstoneRows,
@@ -55,11 +56,13 @@ export async function fetchTombstones(
 
   const map: TombstoneMap = {};
   for (const [tombTable, names] of byTombTable) {
-    const { data, error } = await supabase
+    // 分页取全：墓碑长期累积同样会撞 db-max-rows=1000（漏拿会让已删记录复活）
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from(tombTable)
       .select('table_name, id')
       .eq('user_id', userId)
-      .in('table_name', names);
+      .in('table_name', names)
+      .range(from, to));
     if (error) {
       if (isMissingTable(error)) {
         console.warn(`[tombstones] ${tombTable} 尚未创建（请先执行对应 SQL），本轮跳过墓碑过滤`);

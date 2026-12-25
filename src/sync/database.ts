@@ -26,6 +26,29 @@ function snakeToCamel(obj: any): any {
   return result;
 }
 
+// ─── 分页取全表 ─────────────────────────────────────────────
+// 线上 PostgREST db-max-rows=1000（2026-12-25 实测：limit=2000 只回 1000 行）：
+// 无 .range() 的整表 select 会静默截断最老数据 → 新设备/清缓存后成就值等显示偏低。
+// 统一用 fetchAllPages 循环翻页直到拿到不足一页为止；出错返回 null 让调用方按失败处理（不当全量误合并）。
+const PAGE_SIZE = 1000;
+export async function fetchAllPages(
+  build: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>
+): Promise<{ data: any[] | null; error: any }> {
+  const all: any[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await build(from, from + PAGE_SIZE - 1);
+    if (error) return { data: null, error };
+    const rows = (data as any[]) ?? [];
+    all.push(...rows);
+    if (rows.length < PAGE_SIZE) break;
+    if (from >= 199000) {
+      console.warn('[Sync] fetchAllPages 达到 20 万行保险丝，剩余未取');
+      break;
+    }
+  }
+  return { data: all, error: null };
+}
+
 /**
  * 通用表同步函数 - 批量 upsert 替代逐条操作
  * 性能提升: 1000条记录从 100秒 → 2秒
@@ -248,11 +271,11 @@ export const auth = {
 
 export const todo = {
   getAll: async (userId: string) => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('todos')
       .select('*')
       .eq('user_id', userId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false }).range(from, to));
     return { data: data?.map(snakeToCamel), error };
   },
 
@@ -294,11 +317,11 @@ export const todo = {
 
 export const checkInProject = {
   getAll: async (userId: string) => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('check_in_projects')
       .select('*')
       .eq('user_id', userId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false }).range(from, to));
     return { data: data?.map(snakeToCamel), error };
   },
 
@@ -339,11 +362,11 @@ export const checkInProject = {
 
 export const checkInRecord = {
   getAll: async (userId: string) => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('check_in_records')
       .select('*')
       .eq('user_id', userId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false }).range(from, to));
     return { data: data?.map(snakeToCamel), error };
   },
 
@@ -358,11 +381,11 @@ export const checkInRecord = {
 
 export const timeRecord = {
   getAll: async (userId: string) => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('time_records')
       .select('*')
       .eq('user_id', userId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false }).range(from, to));
     return { data: data?.map(snakeToCamel), error };
   },
 
@@ -394,11 +417,11 @@ export const timeRecord = {
 
 export const achievementLog = {
   getAll: async (userId: string) => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('achievement_logs')
       .select('*')
       .eq('user_id', userId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false }).range(from, to));
     return { data: data?.map(snakeToCamel), error };
   },
 
@@ -421,11 +444,11 @@ export const achievementLog = {
 
 export const inspiration = {
   getAll: async (userId: string) => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('inspirations')
       .select('*')
       .eq('user_id', userId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false }).range(from, to));
     return { data: data?.map(snakeToCamel), error };
   },
 
@@ -717,11 +740,11 @@ export const syncAll = async (userId: string, data: {
 
 export const shopItem = {
   getAll: async (userId: string) => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('shop_items')
       .select('*')
       .eq('user_id', userId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false }).range(from, to));
     return { data: data?.map(snakeToCamel), error };
   },
 
@@ -805,11 +828,11 @@ export const fetchAll = async (userId: string) => {
 
 export const fdGoal = {
   getAll: async (userId: string) => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('fd_goals')
       .select('*')
       .eq('user_id', userId)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: true }).range(from, to));
     return { data: data?.map(snakeToCamel), error };
   },
   sync: async (userId: string, localGoals: any[], syncAllItems: boolean = false) => {
@@ -819,11 +842,11 @@ export const fdGoal = {
 
 export const fdTask = {
   getAll: async (userId: string) => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('fd_tasks')
       .select('*')
       .eq('user_id', userId)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: true }).range(from, to));
     return { data: data?.map(snakeToCamel), error };
   },
   sync: async (userId: string, localTasks: any[], syncAllItems: boolean = false) => {
@@ -833,11 +856,11 @@ export const fdTask = {
 
 export const fdHabit = {
   getAll: async (userId: string) => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('fd_habits')
       .select('*')
       .eq('user_id', userId)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: true }).range(from, to));
     return { data: data?.map(snakeToCamel), error };
   },
   sync: async (userId: string, localHabits: any[], syncAllItems: boolean = false) => {
@@ -847,11 +870,11 @@ export const fdHabit = {
 
 export const fdHabitLog = {
   getAll: async (userId: string) => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('fd_habit_logs')
       .select('*')
       .eq('user_id', userId)
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: true }).range(from, to));
     return { data: data?.map(snakeToCamel), error };
   },
   sync: async (userId: string, localLogs: any[], syncAllItems: boolean = false) => {
@@ -865,11 +888,11 @@ export const fdHabitLog = {
 
 export const summaryDoc = {
   getAll: async (userId: string) => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('summary_docs')
       .select('*')
       .eq('user_id', userId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false }).range(from, to));
     return { data: data?.map(snakeToCamel), error };
   },
   sync: async (userId: string, localDocs: any[], syncAllItems: boolean = false) => {
@@ -879,11 +902,11 @@ export const summaryDoc = {
 
 export const summaryIdea = {
   getAll: async (userId: string) => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('summary_ideas')
       .select('*')
       .eq('user_id', userId)
-      .order('created_at', { ascending: false });
+      .order('created_at', { ascending: false }).range(from, to));
     return { data: data?.map(snakeToCamel), error };
   },
   sync: async (userId: string, localIdeas: any[], syncAllItems: boolean = false) => {
@@ -893,11 +916,11 @@ export const summaryIdea = {
 
 export const summaryLog = {
   getAll: async (userId: string) => {
-    const { data, error } = await supabase
+    const { data, error } = await fetchAllPages((from, to) => supabase
       .from('summary_logs')
       .select('*')
       .eq('user_id', userId)
-      .order('date', { ascending: false });
+      .order('date', { ascending: false }).range(from, to));
     return { data: data?.map(snakeToCamel), error };
   },
   sync: async (userId: string, localLogs: any[], syncAllItems: boolean = false) => {
