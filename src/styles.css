@@ -121,9 +121,59 @@ button { font-family: inherit; cursor: pointer; }
 .ledger-seg { position: relative; z-index: 1; text-align: right; }
 .ledger-open { color: var(--red); margin-left: 4px; font-size: 12px; }
 .ledger-empty { padding: 4px 0 2px; }
+
+/* 三期第二步：日/周/月切换 + 按天趋势 + 专注占比 */
+.ledger-seg-ctrl {
+  display: inline-flex; gap: 2px; padding: 2px; flex-shrink: 0;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 999px;
+}
+.ledger-seg-btn {
+  border: 0; background: transparent; color: var(--text-2); font: inherit;
+  font-size: 12.5px; font-weight: 600; padding: 4px 12px; min-height: 28px;
+  border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.ledger-seg-btn.on { background: var(--card); color: var(--accent); box-shadow: 0 1px 3px rgba(0,0,0,.10); }
+.ledger-sum { margin: -6px 0 12px; }
+.ledger-trend-wrap { margin-bottom: 14px; }
+/* 趋势：列用 flex:1 + min-width:0 均分，31 根柱在 390 宽下也不横向溢出 */
+.ledger-trend { display: flex; align-items: stretch; gap: 3px; width: 100%; overflow: hidden; }
+.ledger-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.ledger-col-track {
+  position: relative; width: 100%; height: 56px;
+  display: flex; align-items: flex-end; border-radius: 3px;
+  background: rgba(156,163,175,.07);
+}
+.ledger-col-bar {
+  width: 100%; min-height: 3px; border-radius: 3px 3px 0 0;
+  background: rgba(59,110,246,.30); transition: height .4s ease;
+}
+.ledger-col.is-today .ledger-col-bar { background: var(--accent); }
+.ledger-col.is-today .ledger-col-track { background: var(--accent-soft); }
+.ledger-col.is-future .ledger-col-track { background: transparent; }
+.ledger-col.is-future .ledger-col-track::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px;
+  background: repeating-linear-gradient(90deg, var(--border) 0 3px, transparent 3px 6px);
+}
+.ledger-col-label {
+  width: 100%; height: 13px; line-height: 13px; text-align: center;
+  font-size: 10.5px; color: var(--text-3); overflow: hidden; white-space: nowrap;
+}
+.ledger-col.is-today .ledger-col-label { color: var(--accent); font-weight: 700; }
+.ledger-focus { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+.ledger-focus-num { font-size: 18px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.ledger-focus-txt { font-size: 12px; color: var(--text-2); }
+.ledger-focus-cov { margin-left: auto; }
+
 @media (max-width: 640px) {
   .ledger-row { grid-template-columns: minmax(0, 1fr) auto 72px; gap: 6px; padding: 8px 8px; }
   .ledger-seg { font-size: 11px; }
+  /* 390 宽下：柱间距/柱高收窄，31 根柱仍完整落在卡内，不横向溢出 */
+  .ledger-trend { gap: 2px; }
+  .ledger-col { gap: 2px; }
+  .ledger-col-track { height: 46px; }
+  .ledger-col-label { font-size: 9.5px; height: 12px; line-height: 12px; }
+  .ledger-seg-btn { padding: 4px 10px; font-size: 12px; }
+  .ledger-focus-cov { margin-left: 0; width: 100%; }
 }
 .pill {
   display: inline-flex; align-items: center; gap: 5px;

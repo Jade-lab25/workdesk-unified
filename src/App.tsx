@@ -6,7 +6,7 @@ import {
 import { auth } from './sync/database';
 import { useSync } from './sync/useSync';
 import { isItemDirty } from './sync/utils/syncState';
-import { readModuleCaches, mergeById, aggregateTodayTime, readTimeRecords } from './sync/utils/moduleCaches';
+import { readModuleCaches, mergeById, aggregateTimeRange, readTimeRecords, type LedgerRangeKey } from './sync/utils/moduleCaches';
 import type { User } from '@supabase/supabase-js';
 
 // ── 统一工作台外壳 ────────────────────────────────────────────
@@ -328,7 +328,7 @@ export default function App() {
               </>
             )}
 
-            <TodayLedger />
+            <TimeLedger />
 
             {ICP_NUMBER && (
               <footer className="icp-footer">
@@ -353,36 +353,117 @@ export default function App() {
   );
 }
 
-// 三期：今天的时间自动账本——只读聚合成就系统本机缓存（不回写、不进同步引擎、不碰成就值红线）。
+// 三期：时间自动账本（日/周/月）——只读聚合成就系统本机缓存（不回写、不进同步引擎、不碰 achievement_logs）。
 // 刷新时机：子应用写缓存触发 storage 事件 + 30s 温和跳秒（进行中段不至于长时间停滞）。
-function TodayLedger() {
+const LEDGER_RANGES: { key: LedgerRangeKey; label: string; title: string; empty: string }[] = [
+  { key: 'today', label: '今天', title: '今天的时间', empty: '今天还没有计时。在「目标」页签点任务卡上的 ▶ 开始记录。' },
+  { key: 'week', label: '本周', title: '本周的时间', empty: '本周还没有计时。在「目标」页签点任务卡上的 ▶ 开始记录。' },
+  { key: 'month', label: '本月', title: '本月的时间', empty: '本月还没有计时。在「目标」页签点任务卡上的 ▶ 开始记录。' },
+];
+// 记住上次选的档位：只活在这一趟会话里（sessionStorage），换浏览器不影响、也不污染长期偏好。
+const LEDGER_RANGE_KEY = 'wb-ledger-range';
+const WEEK_CN = ['日', '一', '二', '三', '四', '五', '六'];
+
+function readLedgerRange(): LedgerRangeKey {
+  try {
+    const v = sessionStorage.getItem(LEDGER_RANGE_KEY);
+    return LEDGER_RANGES.some((r) => r.key === v) ? (v as LedgerRangeKey) : 'today';
+  } catch { return 'today'; }
+}
+
+function TimeLedger() {
   const [tick, setTick] = useState(0);
+  const [range, setRange] = useState<LedgerRangeKey>(readLedgerRange);
   useEffect(() => {
     const onStorage = (e: StorageEvent) => { if (e.key === 'work-status-app-data') setTick((t) => t + 1); };
     window.addEventListener('storage', onStorage);
     const iv = setInterval(() => setTick((t) => t + 1), 30_000);
     return () => { window.removeEventListener('storage', onStorage); clearInterval(iv); };
   }, []);
-  const ledger = useMemo(() => aggregateTodayTime(readTimeRecords()), [tick]);
+  const pick = (key: LedgerRangeKey) => {
+    setRange(key);
+    try { sessionStorage.setItem(LEDGER_RANGE_KEY, key); } catch { /* 无痕模式写失败就算了，退回默认今天 */ }
+  };
+  const ledger = useMemo(() => aggregateTimeRange(readTimeRecords(), range), [tick, range]);
+  const meta = LEDGER_RANGES.find((r) => r.key === range) || LEDGER_RANGES[0];
   const fmt = (ms: number) => {
     if (ms < 60_000) return ms > 0 ? `${Math.round(ms / 1000)}秒` : '0分钟';
     const m = Math.round(ms / 60_000);
     return m >= 60 ? `${Math.floor(m / 60)}小时${m % 60 ? m % 60 + '分' : ''}` : `${m}分钟`;
   };
+  const fmtShort = (ms: number) => {
+    if (!ms) return '0';
+    const h = ms / 3600_000;
+    return h >= 1 ? `${Math.round(h * 10) / 10}h` : `${Math.max(1, Math.round(ms / 60_000))}m`;
+  };
+  const showTrend = range !== 'today' && ledger.days.length > 1;
+  const trend = (
+    <div
+      className="ledger-trend"
+      data-testid="ledger-trend"
+      role="img"
+      aria-label={`${meta.label}每天计时趋势，${ledger.days.length} 天，最高 ${fmt(ledger.maxDayMs)}`}
+    >
+      {ledger.days.map((d) => (
+        <div key={d.iso} className={`ledger-col${d.isToday ? ' is-today' : ''}${d.isFuture ? ' is-future' : ''}`}>
+          <div className="ledger-col-track">
+            {!d.isFuture && d.ms > 0 && (
+              <div
+                className="ledger-col-bar"
+                style={{ height: `${Math.max(6, Math.round((d.ms / (ledger.maxDayMs || 1)) * 100))}%` }}
+                title={`${d.iso} · ${fmt(d.ms)}`}
+              />
+            )}
+          </div>
+          <div className="ledger-col-label tiny">
+            {range === 'week' ? WEEK_CN[d.weekday] : (d.dayNum === 1 || d.dayNum % 5 === 0 || d.isToday ? d.dayNum : '')}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+  const head = (
+    <div className="sync-head">
+      <h2>{meta.title}</h2>
+      <div className="ledger-seg-ctrl" role="tablist" aria-label="时间账本范围">
+        {LEDGER_RANGES.map((r) => (
+          <button
+            key={r.key}
+            type="button"
+            role="tab"
+            aria-selected={r.key === range}
+            className={`ledger-seg-btn${r.key === range ? ' on' : ''}`}
+            onClick={() => pick(r.key)}
+          >{r.label}</button>
+        ))}
+      </div>
+    </div>
+  );
   if (!ledger.rows.length) {
     return (
       <section className="card ledger-card">
-        <div className="sync-head"><h2>今天的时间</h2></div>
-        <div className="ledger-empty muted small">今天还没有计时。在「目标」页签点任务卡上的 ▶ 开始记录。</div>
+        {head}
+        {showTrend && trend}
+        <div className="ledger-empty muted small">{meta.empty}</div>
       </section>
     );
   }
   return (
     <section className="card ledger-card">
-      <div className="sync-head">
-        <h2>今天的时间</h2>
-        <span className="muted small">已计 {fmt(ledger.totalMs)} · {ledger.segments} 段{ledger.openCount ? ' · 进行中' : ''}</span>
+      {head}
+      <div className="ledger-sum muted small">
+        {meta.label}已计 {fmt(ledger.totalMs)} · {ledger.segments} 段{ledger.openCount ? ' · 进行中' : ''}
       </div>
+      {showTrend && (
+        <div className="ledger-trend-wrap">
+          {trend}
+          <div className="ledger-focus">
+            <span className="ledger-focus-num">{Math.round(ledger.focusRatio * 100)}%</span>
+            <span className="ledger-focus-txt">专注占比（有记录的 {ledger.activeDays} 天，日均 {fmtShort(ledger.avgActiveDayMs)} ÷ 8h）</span>
+            <span className="ledger-focus-cov muted tiny">覆盖 {ledger.activeDays}/{ledger.elapsedDays} 天</span>
+          </div>
+        </div>
+      )}
       {ledger.rows.map((r) => (
         <div key={r.key} className="ledger-row">
           <span
@@ -394,7 +475,9 @@ function TodayLedger() {
           <span className="ledger-seg muted small">{r.segments > 1 ? `${r.segments}段·打断${r.segments - 1}` : (r.open ? '进行中' : '')}</span>
         </div>
       ))}
-      <div className="sync-hint muted small">按任务聚合今日计时；同一任务多次启停计为打断。数据来自成就系统，此处只读。</div>
+      <div className="sync-hint muted small">
+        按任务聚合{meta.label}计时；同一任务多次启停计为打断。数据来自成就系统本机缓存，此处只读。
+      </div>
     </section>
   );
 }
