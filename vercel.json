@@ -1,6 +1,8 @@
 {
   "buildCommand": "npm run assemble",
   "outputDirectory": "dist",
+  "installCommand": "npm ci",
+  "framework": null,
   "rewrites": [
     { "source": "/achieve", "destination": "/achieve/index.html" },
     { "source": "/achieve/(.*)", "destination": "/achieve/index.html" },
@@ -9,5 +11,35 @@
     { "source": "/summarydesk", "destination": "/summarydesk/index.html" },
     { "source": "/summarydesk/(.*)", "destination": "/summarydesk/index.html" },
     { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    },
+    {
+      "source": "/index.html",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    },
+    {
+      "source": "/achieve/index.html",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    },
+    {
+      "source": "/focusdesk/index.html",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    },
+    {
+      "source": "/summarydesk/index.html",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    },
+    {
+      "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    },
+    {
+      "source": "/achieve/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    }
   ]
 }
