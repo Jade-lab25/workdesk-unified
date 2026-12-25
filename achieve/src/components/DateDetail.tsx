@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import type { CheckInRecord, TimeRecord, AchievementLog } from '../types';
 import { Calendar, Clock, Zap, ShoppingCart, CheckSquare, AlertCircle } from 'lucide-react';
 import { isActivityLog } from '../utils/achievementLogs';
@@ -15,6 +16,15 @@ interface DateDetailProps {
 }
 
 export function DateDetail({ activeTab, date, checkInRecords, timeRecords, achievementLogs, totalAchievements, checkInCount }: DateDetailProps) {
+  // 有进行中记录时每秒重渲染，让总时长/计时中徽章实时走秒（同 TimeRecorder 头部）
+  const hasRunning = timeRecords.some(r => !r.endTime);
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (!hasRunning) return;
+    const id = setInterval(() => setTick(t => t + 1), 1000);
+    return () => clearInterval(id);
+  }, [hasRunning]);
+
   const formatTime = (dateStr: string) => {
     const date = new Date(dateStr);
     return date.toLocaleTimeString('zh-CN', { 
@@ -135,23 +145,30 @@ export function DateDetail({ activeTab, date, checkInRecords, timeRecords, achie
   const renderTimeTimeline = () => {
     const completedRecords = timeRecords.filter(r => r.endTime);
     const runningRecords = timeRecords.filter(r => !r.endTime);
-    
-    const totalDuration = completedRecords.reduce((sum, record) => {
-      if (!record.endTime) return sum;
+
+    // 口径与 TimeRecorder 头部一致（v44）：进行中记录也计入总时长，算到当前时刻
+    // （仅有 startTimestamp 的计入，同头部；进行中的每秒随 tick 实时刷新）
+    const recordSeconds = (record: TimeRecord) => {
       try {
+        if (!record.endTime) {
+          return record.startTimestamp
+            ? Math.max(0, Math.floor((Date.now() - record.startTimestamp) / 1000))
+            : 0;
+        }
         const startDate = new Date(record.startTime);
         const endDate = new Date(record.endTime);
-        const minutes = Math.max(0, Math.floor((endDate.getTime() - startDate.getTime()) / 60000));
-        return sum + minutes;
+        return Math.max(0, Math.floor((endDate.getTime() - startDate.getTime()) / 1000));
       } catch {
-        return sum;
+        return 0;
       }
-    }, 0);
+    };
+    const totalSeconds = timeRecords.reduce((sum, record) => sum + recordSeconds(record), 0);
 
-    const formatDuration = (minutes: number) => {
-      const hours = Math.floor(minutes / 60);
-      const mins = minutes % 60;
-      return `${hours.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
+    const formatDuration = (seconds: number) => {
+      const hours = Math.floor(seconds / 3600);
+      const mins = Math.floor((seconds % 3600) / 60);
+      const secs = seconds % 60;
+      return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
     };
 
     return (
@@ -166,8 +183,8 @@ export function DateDetail({ activeTab, date, checkInRecords, timeRecords, achie
             <div className="text-sm text-blue-700 mt-1">进行中</div>
           </div>
           <div className="bg-gradient-to-br from-indigo-50 to-indigo-100 rounded-xl p-4 text-center">
-            <div className="text-2xl font-bold text-indigo-600">{formatDuration(totalDuration)}</div>
-            <div className="text-sm text-indigo-700 mt-1">总时长</div>
+            <div className="text-2xl font-bold text-indigo-600">{formatDuration(totalSeconds)}</div>
+            <div className="text-sm text-indigo-700 mt-1">总时长{runningRecords.length > 0 ? `（含 ${runningRecords.length} 条进行中）` : ''}</div>
           </div>
         </div>
 
@@ -194,7 +211,7 @@ export function DateDetail({ activeTab, date, checkInRecords, timeRecords, achie
                 </div>
                 {!record.endTime && (
                   <span className="px-2 py-1 text-xs bg-purple-100 text-purple-600 rounded-full animate-pulse">
-                    计时中
+                    计时中{recordSeconds(record) > 0 ? ` ${formatDuration(recordSeconds(record))}` : ''}
                   </span>
                 )}
               </div>

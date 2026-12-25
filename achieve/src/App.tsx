@@ -15,6 +15,7 @@ import { Auth } from './components/Auth';
 import { useSync } from './hooks/useSync';
 import { auth as supabaseAuth } from './supabase/database';
 import { normalizeAchievementLogs } from './utils/achievementLogs';
+import { localDateStr } from './utils/localDate';
 
 type TabType = 'todo' | 'checkin' | 'time' | 'achievement' | 'shop' | 'inspiration' | 'sync';
 type BottomTabType = 'todos' | 'checkin' | 'inspirations' | 'timerecords' | 'settings' | 'shop';
@@ -22,7 +23,8 @@ type BottomTabType = 'todos' | 'checkin' | 'inspirations' | 'timerecords' | 'set
 function App() {
   const [activeTab, setActiveTab] = useState<TabType>('todo');
   const [activeBottomTab, setActiveBottomTab] = useState<BottomTabType>('todos');
-  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
+  // 本地日期初值：toISOString 是 UTC，东八区凌晨 00:00–08:00 会归到前一天（QA 尾巴②）
+  const [selectedDate, setSelectedDate] = useState(() => localDateStr());
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [syncMessage, setSyncMessage] = useState('');

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Calendar, ChevronLeft, ChevronRight, TrendingUp, Target, ListTodo, Clock } from 'lucide-react';
+import { localDateStr } from '../utils/localDate';
 
 interface CalendarViewProps {
   selectedDate: string;
@@ -13,7 +14,7 @@ export function CalendarView({ selectedDate, onSelectDate, dailyStats, monthlySt
   const [currentYear, setCurrentYear] = useState(new Date(selectedDate).getFullYear());
   const [currentMonth, setCurrentMonth] = useState(new Date(selectedDate).getMonth());
 
-  const today = new Date().toISOString().split('T')[0];
+  const today = localDateStr(); // 本地口径，防凌晨「今天」高亮错位
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
   const firstDayOfMonth = new Date(currentYear, currentMonth, 1).getDay();
 
@@ -39,7 +40,7 @@ export function CalendarView({ selectedDate, onSelectDate, dailyStats, monthlySt
     const now = new Date();
     setCurrentYear(now.getFullYear());
     setCurrentMonth(now.getMonth());
-    onSelectDate(now.toISOString().split('T')[0]);
+    onSelectDate(localDateStr(now)); // 本地口径，防凌晨跳到「昨天」
   };
 
   const renderDays = () => {
