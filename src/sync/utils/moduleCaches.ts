@@ -189,6 +189,185 @@ export function aggregateTodayTime(records: any[], now: number = Date.now()): {
   };
 }
 
+// ── 三期第二步：日/周/月 三档账本（按天趋势 + 专注占比，同样只读聚合）────
+
+export type LedgerRangeKey = 'today' | 'week' | 'month';
+
+export interface LedgerDayBar {
+  iso: string;       // 本地日 YYYY-MM-DD（轴标记/tooltip 用）
+  dayNum: number;    // 月内第几天
+  weekday: number;   // 0=周日 … 6=周六
+  ms: number;        // 落在这一天的时长（跨日段按天切开）
+  segments: number;  // 起始时刻被归到这一天的段数
+  isToday: boolean;
+  isFuture: boolean; // 尚未到来的天：不画柱、不进覆盖率分母
+}
+
+export interface LedgerRangeStats {
+  key: LedgerRangeKey;
+  rows: LedgerRow[];
+  totalMs: number;
+  segments: number;
+  openCount: number;
+  days: LedgerDayBar[];      // 区间内的自然日全序列（含空天占位）
+  elapsedDays: number;       // 已过天数（含今天）
+  activeDays: number;        // 有计时记录的天数
+  avgActiveDayMs: number;    // totalMs / activeDays
+  focusRatio: number;        // 专注占比：有记录日均 ÷ 8 小时（上限 1）
+  coverage: number;          // 覆盖率：有记录天数 ÷ 已过天数
+  maxDayMs: number;          // 趋势柱归一化基准
+}
+
+/** 8 小时标准工作日，专注占比的分母（写进 docs/ledger-ranges.md 的口径） */
+export const FOCUS_BASELINE_MS = 8 * 3600_000;
+
+function localDayStart(ms: number): number {
+  const d = new Date(ms);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}
+
+/** 区间边界（本地日、左闭右开）。周从周一开始，月按自然月。 */
+export function ledgerRangeBounds(key: LedgerRangeKey, now: number = Date.now()): { start: number; end: number } {
+  const d = new Date(localDayStart(now));
+  const e = new Date(d);
+  if (key === 'week') {
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // 周一为一周首日（周日 0 → 退 6 天）
+    e.setTime(d.getTime());
+    e.setDate(e.getDate() + 7);
+  } else if (key === 'month') {
+    d.setDate(1);
+    e.setTime(d.getTime());
+    e.setMonth(e.getMonth() + 1);                     // 自然月末（2月/31天月都对）
+  } else {
+    e.setDate(e.getDate() + 1);
+  }
+  return { start: d.getTime(), end: e.getTime() };
+}
+
+function pad2(n: number): string { return n < 10 ? `0${n}` : String(n); }
+function dayIso(ms: number): string {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+}
+
+/** 逐日边界：用 Date.setDate 推进（不用 86400000 硬加），跨 DST 地区也不会错位；
+ *  返回 days+1 个边界，最后一个恒为最后一天零点 +1 天。 */
+function dayEdges(start: number, end: number): number[] {
+  const out: number[] = [];
+  const cursor = new Date(start);
+  for (let guard = 0; guard < 400 && cursor.getTime() < end; guard++) {
+    out.push(cursor.getTime());
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  out.push(cursor.getTime());
+  return out;
+}
+
+function buildDays(edges: number[], now: number): LedgerDayBar[] {
+  const todayStart = localDayStart(now);
+  const out: LedgerDayBar[] = [];
+  for (let i = 0; i + 1 < edges.length; i++) {
+    const dayStart = edges[i];
+    const d = new Date(dayStart);
+    out.push({
+      iso: dayIso(dayStart),
+      dayNum: d.getDate(),
+      weekday: d.getDay(),
+      ms: 0,
+      segments: 0,
+      isToday: dayStart === todayStart,
+      isFuture: dayStart > todayStart,
+    });
+  }
+  return out;
+}
+
+/** 单条记录 → 段（时间容错与 aggregateTodayTime 完全一致） */
+function parseSegment(r: any): { start: number; end: number; open: boolean; key: string; label: string } | null {
+  if (!r) return null;
+  let start = Number(r.startTimestamp);
+  if (!Number.isFinite(start) || start <= 0) {
+    start = r.startTime ? new Date(r.startTime).getTime() : NaN;
+  }
+  if (!Number.isFinite(start) || start <= 0) return null;
+  const end = r.endTime ? new Date(r.endTime).getTime() : NaN;
+  const open = !Number.isFinite(end);
+  const key = r.sourceId ? `fd:${r.sourceId}` : (r.content ? `c:${r.content}` : 'other');
+  return { start, end, open, key, label: r.content ? String(r.content) : '其他' };
+}
+
+/**
+ * 按区间（今天/本周/本月）聚合计时。
+ * - today：直接委托 aggregateTodayTime，保证与三期第一步上线的数字逐字节一致。
+ * - week/month：段按【开始时刻所在的本地日】归账，跨日的段再按天切开，
+ *   因此 sum(days.ms) === totalMs，趋势柱与排行永不打架。
+ * - 区间前开始、至今没关的计时段整段丢弃（与今天档「往日未关仍算今天」有意不同）：
+ *   区间视图回答的是「这几天各花了多少」，一个忘关的计时不该把整周整月染成非零。
+ * - 未来时间（时钟漂移）钳到 now，不产生负时长；开始时刻在区间外的段一律不进账。
+ */
+export function aggregateTimeRange(
+  records: any[],
+  rangeKey: LedgerRangeKey = 'today',
+  now: number = Date.now(),
+): LedgerRangeStats {
+  const { start: boundsStart, end: boundsEnd } = ledgerRangeBounds(rangeKey, now);
+  const edges = dayEdges(boundsStart, boundsEnd);
+  const days = buildDays(edges, now);
+
+  const finish = (
+    rows: LedgerRow[], totalMs: number, segments: number, openCount: number,
+  ): LedgerRangeStats => {
+    const elapsedDays = days.filter((d) => !d.isFuture).length || 1;
+    const activeDays = days.filter((d) => !d.isFuture && (d.ms > 0 || d.segments > 0)).length;
+    const avgActiveDayMs = activeDays ? Math.round(totalMs / activeDays) : 0;
+    return {
+      key: rangeKey, rows, totalMs, segments, openCount, days,
+      elapsedDays, activeDays, avgActiveDayMs,
+      focusRatio: Math.min(1, avgActiveDayMs / FOCUS_BASELINE_MS),
+      coverage: Math.min(1, activeDays / elapsedDays),
+      maxDayMs: days.reduce((m, d) => Math.max(m, d.ms), 0),
+    };
+  };
+
+  if (rangeKey === 'today') {
+    const t = aggregateTodayTime(records, now);
+    if (days.length) { days[0].ms = t.totalMs; days[0].segments = t.segments; }
+    return finish(t.rows, t.totalMs, t.segments, t.openCount);
+  }
+
+  const groups = new Map<string, LedgerRow>();
+  let totalMs = 0, segments = 0;
+  for (const r of records || []) {
+    const seg = parseSegment(r);
+    if (!seg) continue;
+    // 归日规则：段按【开始时刻所在的本地日】归账，开始于区间之前的段
+    //（上周/上月忘关的计时）整段丢弃——否则一个忘关的计时会把整周整月污染成非零。
+    if (seg.start < boundsStart || seg.start >= boundsEnd) continue;
+    const from = seg.start;
+    const rawEnd = seg.open ? now : seg.end;
+    const to = Math.min(Math.max(rawEnd, seg.start), boundsEnd, now);
+    if (to < from) continue;               // 完全落在区间之外
+    const dur = Math.max(0, to - from);
+    segments += 1;
+    let anchor = edges.findIndex((ds, i) => i < days.length && from >= ds && from < edges[i + 1]);
+    if (anchor < 0) anchor = 0;
+    days[anchor].segments += 1;
+    for (let i = 0; i < days.length; i++) {
+      const ov = Math.min(to, edges[i + 1]) - Math.max(from, edges[i]);
+      if (ov > 0) days[i].ms += ov;
+    }
+    totalMs += dur;
+    const g = groups.get(seg.key) || { key: seg.key, label: seg.label, ms: 0, segments: 0, open: false };
+    if (seg.label && seg.label !== '其他' && g.label === '其他') g.label = seg.label;
+    g.ms += dur; g.segments += 1;
+    if (seg.open && to > from) g.open = true;
+    groups.set(seg.key, g);
+  }
+  const rows = Array.from(groups.values()).sort((a, b) => b.ms - a.ms);
+  return finish(rows, totalMs, segments, rows.reduce((s, g) => s + (g.open ? 1 : 0), 0));
+}
+
 /** 从成就系统本机缓存读计时记录数组（坏 JSON / 缺字段一律降级空数组） */
 export function readTimeRecords(storage: Storage = localStorage): any[] {
   let raw: string | null = null;
