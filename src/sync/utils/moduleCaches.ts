@@ -136,3 +136,63 @@ export function mergeById<T extends { id: string }>(portalItems: T[], moduleItem
   }
   return Array.from(map.values());
 }
+
+// ── 三期：今天的时间自动账本（只读聚合，不回写、不碰成就值）────────────
+
+export interface LedgerRow {
+  key: string;
+  label: string;
+  ms: number;
+  segments: number; // 当日启停段数；打断次数 = segments - 1
+  open: boolean;    // 该组有进行中的计时
+}
+
+/**
+ * 按任务聚合今日计时。归日规则与 FocusDesk 徽章一致：
+ * - 今天开始的段：计满实际时长（进行中按 now 计）；
+ * - 昨天以前开始的段：已结束的归入开始那天，今日不算；进行中的仍算（此刻真实在花时间）；
+ * - 分组键：FocusDesk 外部计时按 sourceId，其余按 content（同内容多段=打断），都缺归「其他」。
+ * 时间字段容错：startTimestamp(数字) 优先，退回 startTime 解析；坏数据跳过。
+ */
+export function aggregateTodayTime(records: any[], now: number = Date.now()): {
+  rows: LedgerRow[]; totalMs: number; segments: number; openCount: number;
+} {
+  const d = new Date(now); d.setHours(0, 0, 0, 0);
+  const dayStart = d.getTime();
+  const groups = new Map<string, LedgerRow>();
+  for (const r of records || []) {
+    if (!r) continue;
+    let start = Number(r.startTimestamp);
+    if (!Number.isFinite(start) || start <= 0) {
+      start = r.startTime ? new Date(r.startTime).getTime() : NaN;
+    }
+    if (!Number.isFinite(start) || start <= 0) continue;
+    const end = r.endTime ? new Date(r.endTime).getTime() : NaN;
+    const isOpen = !Number.isFinite(end);
+    if (start < dayStart && !isOpen) continue; // 往日已结束的段不属于今天
+    const dur = Math.max(0, (isOpen ? now : Math.min(end, now)) - start);
+    const key = r.sourceId ? `fd:${r.sourceId}` : (r.content ? `c:${r.content}` : 'other');
+    const g = groups.get(key) || {
+      key,
+      label: (r.content ? String(r.content) : '其他'),
+      ms: 0, segments: 0, open: false,
+    };
+    g.ms += dur; g.segments += 1; if (isOpen) g.open = true;
+    groups.set(key, g);
+  }
+  const rows = Array.from(groups.values()).sort((a, b) => b.ms - a.ms);
+  return {
+    rows,
+    totalMs: rows.reduce((s, g) => s + g.ms, 0),
+    segments: rows.reduce((s, g) => s + g.segments, 0),
+    openCount: rows.reduce((s, g) => s + (g.open ? 1 : 0), 0),
+  };
+}
+
+/** 从成就系统本机缓存读计时记录数组（坏 JSON / 缺字段一律降级空数组） */
+export function readTimeRecords(storage: Storage = localStorage): any[] {
+  let raw: string | null = null;
+  try { raw = storage.getItem('work-status-app-data'); } catch { return []; }
+  const d = safeParse(raw);
+  return d && Array.isArray(d.timeRecords) ? d.timeRecords : [];
+}

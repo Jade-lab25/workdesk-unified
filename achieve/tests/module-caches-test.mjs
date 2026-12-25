@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readModuleCaches, mergeById } from '../../src/sync/utils/moduleCaches.ts';
+import { readModuleCaches, mergeById, aggregateTodayTime, readTimeRecords } from '../../src/sync/utils/moduleCaches.ts';
 
 // localStorage mock（moduleCaches 在调用时读取，可在 import 后注入）
 const store = {};
@@ -68,5 +68,38 @@ const tie = mergeById(
   [{ id: 'k', title: '模块', updatedAt: '2026-12-20T00:00:00Z' }],
 );
 assert.equal(tie[0].title, '门户', '时间相同取门户版本（带同步状态字段）');
+
+// 6. 三期今日账本：同任务两段合并计打断、跨日归日、进行中按 now、坏数据容错
+const H = 3600_000;
+const anchor = new Date(); anchor.setHours(12, 0, 0, 0); // 锚在正午，规避凌晨跑测的跨日边界
+const nowTs = anchor.getTime();
+localStorage.setItem('work-status-app-data', JSON.stringify({
+  timeRecords: [
+    { id: 'r1', content: '写规划', source: 'focusdesk', sourceId: 't1', startTimestamp: nowTs - 7200_000, endTime: new Date(nowTs - 5400_000).toISOString() },
+    { id: 'r2', content: '写规划', source: 'focusdesk', sourceId: 't1', startTimestamp: nowTs - 1800_000, endTime: new Date(nowTs - 600_000).toISOString() },
+    { id: 'r3', content: '面试', source: 'focusdesk', sourceId: 't2', startTimestamp: nowTs - 1200_000, endTime: '' },
+    { id: 'r4', content: '昨日已结', startTimestamp: nowTs - 30 * H, endTime: new Date(nowTs - 29 * H).toISOString() },
+    { id: 'r5', content: '时钟漂移', startTimestamp: nowTs + 30 * H, endTime: new Date(nowTs + 31 * H).toISOString() },
+    null, { id: 'r6' }, { id: 'r7', startTimestamp: 'not-a-date' },
+  ],
+}));
+const led = aggregateTodayTime(readTimeRecords(), nowTs);
+assert.equal(led.rows.length, 3, '往日剔除、坏行跳过（漂移段时长钳0仍在账）');
+const t1 = led.rows.find(r => r.key === 'fd:t1');
+assert.equal(t1.segments, 2, '同任务两段=一次打断');
+assert.equal(t1.ms, 3_000_000, '两段之和 (1800s+1200s)');
+assert.ok(!t1.open);
+const t2 = led.rows.find(r => r.key === 'fd:t2');
+assert.ok(t2.open && t2.ms === 1200_000, '进行中按 now 计');
+const drift = led.rows.find(r => r.key === 'c:时钟漂移');
+assert.ok(drift && drift.ms === 0, '未来时间钳到 0 不产生负时长');
+assert.equal(led.totalMs, 4_200_000);
+assert.equal(led.segments, 4);
+assert.equal(led.openCount, 1);
+// 空/坏 JSON 降级
+localStorage.setItem('work-status-app-data', '{坏掉的');
+assert.deepEqual(aggregateTodayTime(readTimeRecords(), nowTs).rows, [], '坏 JSON 降级空账本');
+localStorage.setItem('work-status-app-data', JSON.stringify({ todos: [] }));
+assert.equal(readTimeRecords().length, 0, '缺 timeRecords 字段返回空数组');
 
 console.log('module-caches-test: all assertions passed');

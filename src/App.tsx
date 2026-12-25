@@ -6,7 +6,7 @@ import {
 import { auth } from './sync/database';
 import { useSync } from './sync/useSync';
 import { isItemDirty } from './sync/utils/syncState';
-import { readModuleCaches, mergeById } from './sync/utils/moduleCaches';
+import { readModuleCaches, mergeById, aggregateTodayTime, readTimeRecords } from './sync/utils/moduleCaches';
 import type { User } from '@supabase/supabase-js';
 
 // ── 统一工作台外壳 ────────────────────────────────────────────
@@ -328,6 +328,8 @@ export default function App() {
               </>
             )}
 
+            <TodayLedger />
+
             {ICP_NUMBER && (
               <footer className="icp-footer">
                 <a href="https://beian.miit.gov.cn" target="_blank" rel="noreferrer">{ICP_NUMBER}</a>
@@ -348,6 +350,52 @@ export default function App() {
         ))}
       </main>
     </div>
+  );
+}
+
+// 三期：今天的时间自动账本——只读聚合成就系统本机缓存（不回写、不进同步引擎、不碰成就值红线）。
+// 刷新时机：子应用写缓存触发 storage 事件 + 30s 温和跳秒（进行中段不至于长时间停滞）。
+function TodayLedger() {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => { if (e.key === 'work-status-app-data') setTick((t) => t + 1); };
+    window.addEventListener('storage', onStorage);
+    const iv = setInterval(() => setTick((t) => t + 1), 30_000);
+    return () => { window.removeEventListener('storage', onStorage); clearInterval(iv); };
+  }, []);
+  const ledger = useMemo(() => aggregateTodayTime(readTimeRecords()), [tick]);
+  const fmt = (ms: number) => {
+    if (ms < 60_000) return ms > 0 ? `${Math.round(ms / 1000)}秒` : '0分钟';
+    const m = Math.round(ms / 60_000);
+    return m >= 60 ? `${Math.floor(m / 60)}小时${m % 60 ? m % 60 + '分' : ''}` : `${m}分钟`;
+  };
+  if (!ledger.rows.length) {
+    return (
+      <section className="card ledger-card">
+        <div className="sync-head"><h2>今天的时间</h2></div>
+        <div className="ledger-empty muted small">今天还没有计时。在「目标」页签点任务卡上的 ▶ 开始记录。</div>
+      </section>
+    );
+  }
+  return (
+    <section className="card ledger-card">
+      <div className="sync-head">
+        <h2>今天的时间</h2>
+        <span className="muted small">已计 {fmt(ledger.totalMs)} · {ledger.segments} 段{ledger.openCount ? ' · 进行中' : ''}</span>
+      </div>
+      {ledger.rows.map((r) => (
+        <div key={r.key} className="ledger-row">
+          <span
+            className="ledger-bar"
+            style={{ width: ledger.totalMs ? `${Math.max(3, Math.round((r.ms / ledger.totalMs) * 100))}%` : '0%' }}
+          />
+          <span className="ledger-name">{r.label}{r.open && <span className="ledger-open">⏱</span>}</span>
+          <span className="ledger-time">{fmt(r.ms)}</span>
+          <span className="ledger-seg muted small">{r.segments > 1 ? `${r.segments}段·打断${r.segments - 1}` : (r.open ? '进行中' : '')}</span>
+        </div>
+      ))}
+      <div className="sync-hint muted small">按任务聚合今日计时；同一任务多次启停计为打断。数据来自成就系统，此处只读。</div>
+    </section>
   );
 }
 
