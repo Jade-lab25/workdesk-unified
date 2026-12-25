@@ -586,7 +586,7 @@ html.wb-embedded .nav-back-fab{display:none!important}
   </nav>
   <div data-page-node-id="2QAn4PC3r5Z0xPNMxHNPlu" class="sidebar-foot">
     <div data-page-node-id="UzntEMa3OvWXemRvGcuDCI" class="sync"><span data-page-node-id="xYKB5q1fvN8xlcI2ywpWo3" class="dot" id="syncDot"></span><span data-page-node-id="k2pRoEC7dOdxsEmPmFFhMb" id="syncText"><!--pnid:2sFedD5zwEerHeNNxb3KHj-->已同步</span></div>
-    <div data-page-node-id="KfHfNBsyB9PP824MMftXTB"><!--pnid:yRn7DHwbav5Qdgg5rBeXJN-->数据云端同步 · 离线自动缓存 · <strong data-page-node-id="gZn7ug6Cn8IbuQOzJqEq8r" style="color:var(--primary)"><!--pnid:uroGULbiaIK5cQPnWR1zEg-->v40</strong></div>
+    <div data-page-node-id="KfHfNBsyB9PP824MMftXTB"><!--pnid:yRn7DHwbav5Qdgg5rBeXJN-->数据云端同步 · 离线自动缓存 · <strong data-page-node-id="gZn7ug6Cn8IbuQOzJqEq8r" style="color:var(--primary)"><!--pnid:uroGULbiaIK5cQPnWR1zEg-->v41</strong></div>
   </div>
 </aside>
 <div data-page-node-id="34eDu4v4ynBInUhzmZxING" class="sidebar-mask" id="sidebarMask"></div>
@@ -2141,6 +2141,20 @@ function renderTodayItemHTML(it, isFocused){
     if(r.dueDate) h += dueTag(r.dueDate, ST_TODO);
     h += '<span class="sub-reason">'+escapeHtml(it.reason)+'</span>';
     h += '</div></div>';
+    // v41：拆解叶子也给计时入口（用户真实任务单元多为叶子；sourceId 用叶子稳定 id，标题走 data-task 随令携带）
+    var subTimer = '';
+    if(it.leafId && window.top!==window.self){
+      var stm = achieveTiming(it.leafId);
+      if(stm.open){
+        var sst = stm.open.startTimestamp || Date.now();
+        subTimer += '<span class="tag tag-timing">⏱ 计时中 <b class="wb-tick" data-start="'+sst+'">'+fmtElapsed(Date.now()-sst)+'</b></span>';
+        subTimer += '<button class="btn btn-sm btn-icon" data-act="timerstop" data-id="'+it.leafId+'" title="结束计时（记录存入成就系统）" aria-label="结束计时">■</button>';
+      } else {
+        subTimer += '<button class="btn btn-sm btn-icon" data-act="timer" data-id="'+it.leafId+'" data-task="'+escapeHtml(r.title)+'" title="到成就系统开始计时" aria-label="到成就系统开始计时">▶</button>';
+      }
+      if(stm.todayMs>0) subTimer += '<span class="tag tag-timed">今日已计 '+fmtDurMin(stm.todayMs)+'</span>';
+    }
+    h += subTimer;
     h += '<button class="btn btn-sm btn-primary" data-act="subcomplete" data-goal-id="'+it.goalId+'" data-pidx="'+it.pidx+'" data-cidx="'+it.cidx+'">完成</button>';
     h += '</div>';
     return h;
@@ -2167,7 +2181,7 @@ function renderTodayItemHTML(it, isFocused){
       h += '<span class="tag tag-timing">⏱ 计时中 <b class="wb-tick" data-start="'+stMs+'">'+fmtElapsed(Date.now()-stMs)+'</b></span>';
       h += '<button class="btn btn-sm btn-icon" data-act="timerstop" data-id="'+r.id+'" title="结束计时（记录存入成就系统）" aria-label="结束计时">■</button>';
     } else {
-      h += '<button class="btn btn-sm btn-icon" data-act="timer" data-id="'+r.id+'" title="到成就系统开始计时" aria-label="到成就系统开始计时">▶</button>';
+      h += '<button class="btn btn-sm btn-icon" data-act="timer" data-id="'+r.id+'" data-task="'+escapeHtml(r.title)+'" title="到成就系统开始计时" aria-label="到成就系统开始计时">▶</button>';
     }
     if(tm.todayMs>0) h += '<span class="tag tag-timed">今日已计 '+fmtDurMin(tm.todayMs)+'</span>';
   }
@@ -2312,6 +2326,7 @@ function renderToday(){
         items.push({
           isSub:true, goalId:g.id, goalTitle:g.title,
           pidx:pidx, cidx:ent.cidx, leaf:leaf,
+          leafId: leaf.id || '',   // v41：叶子对象自带稳定 id（拆解时生成），可直接做计时 sourceId
           r:{ title:leaf.text, priority:leaf.priority, dueDate:leaf.dueDate, goal:g.title, status:ST_TODO },
           cls:cls, reason:reason
         });
@@ -2440,13 +2455,15 @@ function bindTodayEvents(c){
     b.addEventListener('click', function(e){
       e.stopPropagation();
       var id = b.getAttribute('data-id');
-      var r = State.records.find(function(x){return x.id===id;});
-      if(!r) return;
+      // v41：标题优先随令携带（拆解叶子不在 State.records，查表取不到）
+      var title = b.getAttribute('data-task') || '';
+      if(!title){ var r = State.records.find(function(x){return x.id===id;}); if(r) title = r.title; }
+      if(!title) return;
       // 占用检查前置到点击：成就系统只允许一条进行中计时，别的任务占着就明说，不再静默失败
       var occ = achieveAnyOpen();
       if(occ && occ.sourceId!==id){ toast('先结束「'+(occ.content||'该任务')+'」的计时', true); return; }
       try {
-        window.parent.postMessage({ type:'wb-request-timer', sourceId:r.id, title:r.title }, location.origin);
+        window.parent.postMessage({ type:'wb-request-timer', sourceId:id, title:title }, location.origin);
         toast('已发起计时');
       } catch(err){ toast('发起计时失败', true); }
     });
